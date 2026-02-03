@@ -17,9 +17,13 @@ export interface NavGroup {
 
 export interface NavItem {
     title: string;
-    href: NonNullable<InertiaLinkProps['href']>;
-    icon?: LucideIcon | null;
+    href: string;
+    icon?: LucideIcon;
     isActive?: boolean;
+    items?: {
+        title: string;
+        href: string;
+    }[];
 }
 
 export interface SharedData {
@@ -36,6 +40,9 @@ export interface User {
     avatar?: string;
     email_verified_at: string | null;
     two_factor_enabled?: boolean;
+    role: string;
+    username: string;
+    status?: string;
     created_at: string;
     updated_at: string;
     [key: string]: unknown; // This allows for additional properties...

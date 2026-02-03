@@ -15,23 +15,19 @@ import { type NavItem } from '@/types';
 const sidebarNavItems: NavItem[] = [
     {
         title: 'Profile',
-        href: edit(),
-        icon: null,
+        href: edit.url(),
     },
     {
         title: 'Password',
-        href: editPassword(),
-        icon: null,
+        href: editPassword.url(),
     },
     {
         title: 'Two-Factor Auth',
-        href: show(),
-        icon: null,
+        href: show.url(),
     },
     {
         title: 'Appearance',
-        href: editAppearance(),
-        icon: null,
+        href: editAppearance.url(),
     },
 ];
 

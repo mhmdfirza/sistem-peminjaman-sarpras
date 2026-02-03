@@ -14,18 +14,22 @@ class User extends Authenticatable
     use HasFactory, Notifiable, TwoFactorAuthenticatable;
 
     /**
-     * The attributes that are mass assignable.
+     * Atribut yang bisa diisi
      *
      * @var list<string>
      */
     protected $fillable = [
         'name',
+        'username',
         'email',
+        'role',
+        'status',
+        'last_login_at',
         'password',
     ];
 
     /**
-     * The attributes that should be hidden for serialization.
+     * Atribut yang harus disembunyikan untuk serialisasi.
      *
      * @var list<string>
      */
@@ -37,7 +41,7 @@ class User extends Authenticatable
     ];
 
     /**
-     * Get the attributes that should be cast.
+     * Atribut yang harus diubah tipenya.
      *
      * @return array<string, string>
      */
@@ -48,5 +52,30 @@ class User extends Authenticatable
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
         ];
+    }
+
+    public function peminjaman()
+    {
+        return $this->hasMany(Peminjaman::class);
+    }
+
+    public function pengaduan()
+    {
+        return $this->hasMany(Pengaduan::class);
+    }
+
+    public function catatanPengaduan()
+    {
+        return $this->hasMany(CatatanPengaduan::class);
+    }
+
+    public function activityLogs()
+    {
+        return $this->hasMany(ActivityLog::class);
+    }
+
+    public function lokasiTugas()
+    {
+        return $this->belongsTo(Lokasi::class, 'lokasi_tugas_id');
     }
 }
