@@ -16,6 +16,12 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
+        // Configure CSRF token validation
+        // CSRF is now properly configured in frontend (app.tsx + app.blade.php)
+        $middleware->validateCsrfTokens(except: [
+            // Routes that should bypass CSRF (if any)
+        ]);
+
         $middleware->web(append: [
             HandleAppearance::class,
             HandleInertiaRequests::class,

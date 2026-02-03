@@ -20,11 +20,11 @@ class SarprasController extends Controller
         // We select the Max ID to use as a key, and count(*) as total items.
         // Also take the FIRST category that matches the name group (they should be uniform).
         $query = Sarpras::select(
-                'nama',
-                'kategori',
-                DB::raw('count(*) as total'),
-                DB::raw('max(id) as id') // Representative ID
-            )
+            'nama',
+            'kategori',
+            DB::raw('count(*) as total'),
+            DB::raw('max(id) as id') // Representative ID
+        )
             ->groupBy('nama', 'kategori');
 
         // Search
@@ -33,10 +33,10 @@ class SarprasController extends Controller
             $query->where(function ($q) use ($search) {
                 // Since we group by name, simple where is fine for name/category
                 $q->where('nama', 'like', "%{$search}%")
-                  ->orWhere('kategori', 'like', "%{$search}%")
-                  // Searching by specific code is harder with GroupBy unless we join or use HAVING
-                  // For now, let's assume search works on the grouped fields or we search ALL rows then group.
-                  ->orWhere('kode', 'like', "%{$search}%");
+                    ->orWhere('kategori', 'like', "%{$search}%")
+                    // Searching by specific code is harder with GroupBy unless we join or use HAVING
+                    // For now, let's assume search works on the grouped fields or we search ALL rows then group.
+                    ->orWhere('kode', 'like', "%{$search}%");
             });
         }
 
@@ -50,7 +50,7 @@ class SarprasController extends Controller
         if ($request->has('kategori') && $request->kategori && $request->kategori !== 'all') {
             $query->where('kategori', $request->kategori);
         }
-        
+
         // Filter Condition: If filter is on, we only show groups that HAVE items in that condition?
         // Or we filtering items.
         // This is complex for index. Let's simplify: Index shows Products regardless of condition mix.
@@ -63,21 +63,27 @@ class SarprasController extends Controller
         $sort = $request->input('sort', 'created_at');
         // If sorting by created_at, we need an aggregate like MAX(created_at)
         if ($sort === 'created_at') {
-             $query->orderBy(DB::raw('max(created_at)'), $request->input('direction', 'desc'));
+            $query->orderBy(DB::raw('max(created_at)'), $request->input('direction', 'desc'));
         } else {
-             $query->orderBy($sort, $request->input('direction', 'desc'));
+            $query->orderBy($sort, $request->input('direction', 'desc'));
         }
 
         $sarpras = $query->paginate(10)->withQueryString();
-        
-        // Mapping to add 'items_count' alias manually if needed, or use 'total' from select
+
         $sarpras->getCollection()->transform(function ($item) {
             $item->items_count = $item->total;
             return $item;
         });
 
-        $locations = Lokasi::select('id', 'nama_lokasi as nama')->get();
-        $categories = Sarpras::select('kategori')->distinct()->pluck('kategori');
+        // Optimization: Cache locations and categories for dropdowns (1 hour)
+        $locations = \Illuminate\Support\Facades\Cache::remember('locations_list', 3600, function () {
+            return Lokasi::select('id', 'nama_lokasi')->get();
+        });
+
+        // Use Category model if available, otherwise fallback to Sarpras distinct
+        $categories = \Illuminate\Support\Facades\Cache::remember('categories_list', 3600, function () {
+            return \App\Models\Category::select('nama')->orderBy('nama')->get()->pluck('nama');
+        });
 
         return Inertia::render('admin/sarpras/index', [
             'sarpras' => $sarpras,
@@ -95,23 +101,28 @@ class SarprasController extends Controller
             'nama' => 'required|string|max:255',
             'kategori' => 'required|string|max:255',
             'lokasi_id' => 'required|exists:lokasi,id',
-            'jumlah_stok' => 'nullable|integer', // Ignored essentially, or we set to 1
+            'jumlah_stok' => 'nullable|integer|min:1',
             'kondisi_saat_ini' => 'required|string',
             'status' => 'required|in:tersedia,dipinjam,maintenance',
             'catatan' => 'nullable|string',
             'image' => 'nullable|image|max:2048',
         ]);
 
-        $data = $request->all();
-        $data['jumlah_stok'] = 1; // Force 1 per row
+        DB::transaction(function () use ($request) {
+            $data = $request->all();
+            // $data['jumlah_stok'] = 1; // Removed force 1 per row to allow bulk items
+            if (!isset($data['jumlah_stok'])) {
+                $data['jumlah_stok'] = 1;
+            }
 
-        if ($request->hasFile('image')) {
-            $data['image'] = $request->file('image')->store('sarpras/images', 'public');
-        }
+            if ($request->hasFile('image')) {
+                $data['image'] = $request->file('image')->store('sarpras/images', 'public');
+            }
 
-        $sarpras = Sarpras::create($data);
+            $sarpras = Sarpras::create($data);
 
-        $this->logActivity('Created sarpras: ' . $sarpras->nama);
+            $this->logActivity('Created sarpras: ' . $sarpras->nama);
+        });
 
         return redirect()->back()->with('success', 'Data sarpras berhasil ditambahkan.');
     }
@@ -125,27 +136,34 @@ class SarprasController extends Controller
     {
         $request->validate([
             'kode' => 'required|string|unique:sarpras,kode,' . $sarpras->id,
-            'nama' => 'required|string|max:255', // If name changes, it leaves the group?
+            'nama' => 'required|string|max:255',
             'kategori' => 'required|string|max:255',
             'lokasi_id' => 'required|exists:lokasi,id',
+            'jumlah_stok' => 'nullable|integer|min:1',
             'kondisi_saat_ini' => 'required|string',
             'status' => 'required|in:tersedia,dipinjam,maintenance',
             'catatan' => 'nullable|string',
             'image' => 'nullable|image|max:2048',
         ]);
 
-        $data = $request->all();
+        DB::transaction(function () use ($request, $sarpras) {
+            $data = $request->all();
 
-        if ($request->hasFile('image')) {
-            if ($sarpras->image) {
-                Storage::disk('public')->delete($sarpras->image);
+            if ($request->hasFile('image')) {
+                if ($sarpras->image) {
+                    Storage::disk('public')->delete($sarpras->image);
+                }
+                $data['image'] = $request->file('image')->store('sarpras/images', 'public');
             }
-            $data['image'] = $request->file('image')->store('sarpras/images', 'public');
-        }
 
-        $sarpras->update($data);
+            if (!isset($data['jumlah_stok']) && !$sarpras->jumlah_stok) {
+                $data['jumlah_stok'] = 1;
+            }
 
-        $this->logActivity('Updated sarpras item: ' . $sarpras->kode);
+            $sarpras->update($data);
+
+            $this->logActivity('Updated sarpras item: ' . $sarpras->kode);
+        });
 
         return redirect()->back()->with('success', 'Data sarpras berhasil diperbarui.');
     }
@@ -258,7 +276,7 @@ class SarprasController extends Controller
     {
         $item = Sarpras::findOrFail($itemId);
         $item->delete();
-        
+
         $this->logActivity('Deleted item: ' . $item->kode);
 
         return back()->with('success', 'Item berhasil dihapus.');

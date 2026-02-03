@@ -19,6 +19,7 @@ class Sarpras extends Model
         'nama',
         'image',
         'kategori',
+        'category_id',
         'lokasi_id',
         'jumlah_stok',
         'kondisi_saat_ini',
@@ -34,6 +35,11 @@ class Sarpras extends Model
     public function lokasi()
     {
         return $this->belongsTo(Lokasi::class);
+    }
+
+    public function category()
+    {
+        return $this->belongsTo(Category::class);
     }
 
     public function inspectionChecklist()

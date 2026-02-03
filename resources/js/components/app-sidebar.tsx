@@ -45,22 +45,36 @@ const adminNavItems: NavItem[] = [
     },
     {
         title: 'Manajemen Sarpras',
-        href: '/sarpras',
+        href: '#',
         icon: Archive,
+        items: [
+            {
+                title: 'Data Sarpras',
+                href: '/sarpras',
+            },
+            {
+                title: 'Lokasi Sarpras',
+                href: '/locations',
+            },
+            {
+                title: 'Kategori Sarpras',
+                href: '/categories',
+            },
+        ],
     },
     {
-        title: 'Peminjaman',
-        href: '/loans',
+        title: 'Manajemen Peminjaman',
+        href: '/peminjaman',
         icon: ClipboardList,
     },
     {
         title: 'Pengembalian & Kondisi',
-        href: '/returns',
-        icon: Settings,
+        href: '/pengembalian',
+        icon: ClipboardCheck,
     },
     {
         title: 'Pengaduan',
-        href: '/issues',
+        href: '/pengaduan-manage',
         icon: AlertCircle,
     },
     {
@@ -69,16 +83,24 @@ const adminNavItems: NavItem[] = [
         icon: FileBarChart,
         items: [
             {
-                title: 'Laporan Peminjaman',
-                href: '/reports/loans',
-            },
-            {
-                title: 'Laporan Pengaduan',
-                href: '/reports/issues',
-            },
-            {
                 title: 'Asset Health',
-                href: '/reports/health',
+                href: '/laporan/asset-health',
+            },
+            {
+                title: 'Peminjaman',
+                href: '/laporan/peminjaman',
+            },
+            {
+                title: 'Pengembalian',
+                href: '/laporan/pengembalian',
+            },
+            {
+                title: 'Kondisi Barang',
+                href: '/laporan/kondisi-barang',
+            },
+            {
+                title: 'Pengaduan',
+                href: '/laporan/pengaduan',
             },
         ],
     },
@@ -96,23 +118,23 @@ const petugasNavItems: NavItem[] = [
         icon: LayoutGrid,
     },
     {
-        title: 'Peminjaman Masuk',
-        href: '/loans/pending',
+        title: 'Peminjaman',
+        href: '/peminjaman',
         icon: ClipboardCheck,
     },
     {
-        title: 'Pengembalian & Inspeksi',
-        href: '/returns/inspect',
-        icon: Search,
+        title: 'Pengembalian',
+        href: '/pengembalian',
+        icon: ClipboardList,
     },
     {
         title: 'Pengaduan',
-        href: '/issues',
+        href: '/pengaduan-manage',
         icon: AlertCircle,
     },
     {
         title: 'Data Sarpras',
-        href: '/items',
+        href: '/sarpras',
         icon: Archive,
     },
 ];

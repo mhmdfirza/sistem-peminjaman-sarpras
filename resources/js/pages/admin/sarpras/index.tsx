@@ -10,31 +10,18 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
 import { SharedData } from '@/types';
-import { Edit, MoreHorizontal, Plus, Search, Trash2, Eye } from 'lucide-react';
-import { useState } from 'react';
+import { Edit, Plus, Search, Trash2, Eye } from 'lucide-react';
+import { useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { useDebounce } from '@/hooks/use-debounce';
 import AppLayout from '@/layouts/app-layout';
 import ItemModal from './components/item-modal';
 import ItemSheet from './components/item-sheet';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { DataTable } from '@/components/data-table';
 
-// Types (Ideally move to types/index.d.ts)
+// Types (Ideally move to types/index.d.ts) 
 interface Sarpras {
     id: number;
     kode: string;
@@ -47,13 +34,13 @@ interface Sarpras {
     catatan: string | null;
     created_at: string;
     updated_at: string;
-    lokasi?: { id: number; nama: string };
+    lokasi?: { id: number; nama_lokasi: string };
     items_count?: number;
 }
 
 interface Location {
     id: number;
-    nama: string;
+    nama_lokasi: string;
 }
 
 interface PaginatedSarpras {
@@ -81,6 +68,7 @@ interface Props extends SharedData {
 export default function SarprasIndex({ sarpras, locations, categories, filters }: Props) {
     const { toast } = useToast();
     const [search, setSearch] = useState(filters.search || '');
+    const debouncedSearch = useDebounce(search, 500);
     const [locationFilter, setLocationFilter] = useState(filters.lokasi || 'all');
     const [categoryFilter, setCategoryFilter] = useState(filters.kategori || 'all');
     const [conditionFilter, setConditionFilter] = useState(filters.kondisi || 'all');
@@ -90,9 +78,19 @@ export default function SarprasIndex({ sarpras, locations, categories, filters }
     const [isSheetOpen, setIsSheetOpen] = useState(false);
     const [selectedItem, setSelectedItem] = useState<Sarpras | null>(null);
 
+    // Debounced Search Effect
+    useEffect(() => {
+        if (debouncedSearch !== filters.search) {
+            router.get(
+                '/sarpras',
+                { ...filters, search: debouncedSearch },
+                { preserveState: true, replace: true, preserveScroll: true }
+            );
+        }
+    }, [debouncedSearch]);
+
     const handleSearch = (term: string) => {
         setSearch(term);
-        router.get('/sarpras', { ...filters, search: term }, { preserveState: true, replace: true });
     };
 
     const handleFilterChange = (key: string, value: string) => {
@@ -140,12 +138,20 @@ export default function SarprasIndex({ sarpras, locations, categories, filters }
                 <div className="flex items-center justify-between">
                     <div>
                         <h1 className="text-2xl font-bold tracking-tight text-slate-900">Manajemen Sarpras</h1>
-                        <p className="text-muted-foreground">Kelola data sarana dan prasarana sekolah.</p>
+                        <p className="text-muted-foreground">Kelola data sarana, prasarana, dan lokasi.</p>
                     </div>
                     <Button onClick={openCreateModal}>
                         <Plus className="mr-2 h-4 w-4" /> Tambah Sarpras
                     </Button>
                 </div>
+
+                <Tabs defaultValue="items" className="w-full">
+                    <TabsList>
+                        <TabsTrigger value="items" className="data-[state=active]:bg-slate-100">Data Sarpras</TabsTrigger>
+                        <TabsTrigger value="locations" onClick={() => router.get('/locations')}>Lokasi Sarpras</TabsTrigger>
+                        <TabsTrigger value="categories" onClick={() => router.get('/categories')}>Kategori Sarpras</TabsTrigger>
+                    </TabsList>
+                </Tabs>
 
                 <Card className="border-slate-200 shadow-sm mt-0">
                     <CardHeader className="pb-3">
@@ -168,7 +174,7 @@ export default function SarprasIndex({ sarpras, locations, categories, filters }
                                     <SelectContent>
                                         <SelectItem value="all">Semua Lokasi</SelectItem>
                                         {locations.map(loc => (
-                                            <SelectItem key={loc.id} value={String(loc.id)}>{loc.nama}</SelectItem>
+                                            <SelectItem key={loc.id} value={String(loc.id)}>{loc.nama_lokasi}</SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>
@@ -198,62 +204,50 @@ export default function SarprasIndex({ sarpras, locations, categories, filters }
                         </div>
                     </CardHeader>
                     <CardContent>
-                        <div className="rounded-md border">
-                            <Table>
-                                <TableHeader>
-                                    <TableRow className="bg-slate-50">
-                                        <TableHead>Nama Barang</TableHead>
-                                        <TableHead>Kategori</TableHead>
-                                        <TableHead className="text-right">Total Item</TableHead>
-                                        <TableHead className="text-right">Aksi</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {sarpras.data.length > 0 ? (
-                                        sarpras.data.map((item) => (
-                                            <TableRow key={item.id}>
-                                                <TableCell>
-                                                    <div className="flex flex-col">
-                                                        <span className="font-semibold text-slate-900">{item.nama}</span>
-                                                        <span className="text-xs text-muted-foreground font-mono">{item.kode}</span>
-                                                    </div>
-                                                </TableCell>
-                                                <TableCell>{item.kategori}</TableCell>
-                                                <TableCell className="text-right">{item.items_count !== undefined ? item.items_count : item.jumlah_stok}</TableCell>
-                                                <TableCell className="text-right">
-                                                    <DropdownMenu>
-                                                        <DropdownMenuTrigger asChild>
-                                                            <Button variant="ghost" className="h-8 w-8 p-0">
-                                                                <MoreHorizontal className="h-4 w-4" />
-                                                            </Button>
-                                                        </DropdownMenuTrigger>
-                                                        <DropdownMenuContent align="end">
-                                                            <DropdownMenuLabel>Aksi</DropdownMenuLabel>
-                                                            <DropdownMenuItem onClick={() => openDetailSheet(item)}>
-                                                                <Eye className="mr-2 h-4 w-4" /> Detail
-                                                            </DropdownMenuItem>
-                                                            <DropdownMenuItem onClick={() => openEditModal(item)}>
-                                                                <Edit className="mr-2 h-4 w-4" /> Edit
-                                                            </DropdownMenuItem>
-                                                            <DropdownMenuSeparator />
-                                                            <DropdownMenuItem className="text-red-600 focus:text-red-600" onClick={() => handleDelete(item)}>
-                                                                <Trash2 className="mr-2 h-4 w-4" /> Hapus
-                                                            </DropdownMenuItem>
-                                                        </DropdownMenuContent>
-                                                    </DropdownMenu>
-                                                </TableCell>
-                                            </TableRow>
-                                        ))
-                                    ) : (
-                                        <TableRow>
-                                            <TableCell colSpan={4} className="h-24 text-center">
-                                                Tidak ada data sarpras.
-                                            </TableCell>
-                                        </TableRow>
-                                    )}
-                                </TableBody>
-                            </Table>
-                        </div>
+                        <DataTable
+                            data={sarpras.data}
+                            keyExtractor={(row) => row.id}
+                            columns={[
+                                {
+                                    header: 'Nama Barang',
+                                    render: (row) => (
+                                        <div className="flex flex-col">
+                                            <span className="font-semibold text-slate-900">{row.nama}</span>
+                                            <span className="text-xs text-muted-foreground font-mono">{row.kode}</span>
+                                        </div>
+                                    ),
+                                },
+                                {
+                                    header: 'Kategori',
+                                    accessor: 'kategori',
+                                },
+                                {
+                                    header: 'Total Item',
+                                    render: (row) => row.items_count !== undefined ? row.items_count : row.jumlah_stok,
+                                    align: 'right',
+                                },
+                            ]}
+                            actions={[
+                                {
+                                    label: 'Detail',
+                                    icon: <Eye className="mr-2 h-4 w-4" />,
+                                    onClick: openDetailSheet,
+                                },
+                                {
+                                    label: 'Edit',
+                                    icon: <Edit className="mr-2 h-4 w-4" />,
+                                    onClick: openEditModal,
+                                },
+                                {
+                                    label: 'Hapus',
+                                    icon: <Trash2 className="mr-2 h-4 w-4" />,
+                                    onClick: handleDelete,
+                                    className: 'text-red-600 focus:text-red-600',
+                                    separator: true,
+                                },
+                            ]}
+                            emptyMessage="Tidak ada data sarpras."
+                        />
                     </CardContent>
                 </Card>
 

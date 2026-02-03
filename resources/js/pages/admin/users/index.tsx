@@ -10,27 +10,12 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
 import { SharedData, User } from '@/types';
-import { Edit, Loader2, MoreHorizontal, Plus, Search, Trash2, KeyRound, Ban, CheckCircle2 } from 'lucide-react';
+import { Edit, Loader2, Plus, Search, Trash2, KeyRound, Ban, CheckCircle2 } from 'lucide-react';
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import AppLayout from '@/layouts/app-layout';
+import { DataTable } from '@/components/data-table';
 
 // Mock interface for now, assuming standard Paginated structure
 interface PaginatedUsers {
@@ -163,79 +148,88 @@ export default function UserManagement({ users, filters }: Props) {
                         </div>
                     </CardHeader>
                     <CardContent>
-                        <div className="rounded-md border">
-                            <Table>
-                                <TableHeader>
-                                    <TableRow className="bg-slate-50">
-                                        <TableHead className="w-[200px]">Info User</TableHead>
-                                        <TableHead>Role</TableHead>
-                                        <TableHead>Status</TableHead>
-                                        <TableHead>Terdaftar</TableHead>
-                                        <TableHead className="text-right">Aksi</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {users.data.length > 0 ? (
-                                        users.data.map((user) => (
-                                            <TableRow key={user.id}>
-                                                <TableCell>
-                                                    <div className="flex flex-col">
-                                                        <span className="font-semibold text-slate-900">{user.name}</span>
-                                                        <span className="text-xs text-muted-foreground">{user.email}</span>
-                                                        <span className="text-xs text-muted-foreground font-mono">{user.username}</span>
-                                                    </div>
-                                                </TableCell>
-                                                <TableCell>
-                                                    <Badge variant={user.role === 'admin' ? 'default' : user.role === 'petugas' ? 'secondary' : 'outline'} className="capitalize">
-                                                        {user.role}
-                                                    </Badge>
-                                                </TableCell>
-                                                <TableCell>
-                                                    <Badge variant="outline" className={user.status === 'active' ? 'bg-green-50 text-green-700 border-green-200' : 'bg-red-50 text-red-700 border-red-200'}>
-                                                        {user.status || 'Active'}
-                                                    </Badge>
-                                                </TableCell>
-                                                <TableCell className="text-muted-foreground text-sm">
-                                                    {new Date(user.created_at).toLocaleDateString()}
-                                                </TableCell>
-                                                <TableCell className="text-right">
-                                                    <DropdownMenu>
-                                                        <DropdownMenuTrigger asChild>
-                                                            <Button variant="ghost" className="h-8 w-8 p-0">
-                                                                <span className="sr-only">Open menu</span>
-                                                                <MoreHorizontal className="h-4 w-4" />
-                                                            </Button>
-                                                        </DropdownMenuTrigger>
-                                                        <DropdownMenuContent align="end">
-                                                            <DropdownMenuLabel>Aksi</DropdownMenuLabel>
-                                                            <DropdownMenuItem>
-                                                                <Edit className="mr-2 h-4 w-4" /> Edit Data
-                                                            </DropdownMenuItem>
-                                                            <DropdownMenuItem onClick={() => handleResetPassword(user)}>
-                                                                <KeyRound className="mr-2 h-4 w-4" /> Reset Password
-                                                            </DropdownMenuItem>
-                                                            <DropdownMenuItem className="text-yellow-600 focus:text-yellow-600">
-                                                                <Ban className="mr-2 h-4 w-4" /> Nonaktifkan
-                                                            </DropdownMenuItem>
-                                                            <DropdownMenuSeparator />
-                                                            <DropdownMenuItem className="text-red-600 focus:text-red-600" onClick={() => handleDelete(user)}>
-                                                                <Trash2 className="mr-2 h-4 w-4" /> Hapus User
-                                                            </DropdownMenuItem>
-                                                        </DropdownMenuContent>
-                                                    </DropdownMenu>
-                                                </TableCell>
-                                            </TableRow>
-                                        ))
-                                    ) : (
-                                        <TableRow>
-                                            <TableCell colSpan={5} className="h-24 text-center">
-                                                Tidak ada user ditemukan.
-                                            </TableCell>
-                                        </TableRow>
-                                    )}
-                                </TableBody>
-                            </Table>
-                        </div>
+                        <DataTable
+                            data={users.data}
+                            keyExtractor={(row) => row.id}
+                            columns={[
+                                {
+                                    header: 'Info User',
+                                    render: (row) => (
+                                        <div className="flex flex-col">
+                                            <span className="font-semibold text-slate-900">{row.name}</span>
+                                            <span className="text-xs text-muted-foreground">{row.email}</span>
+                                            <span className="text-xs text-muted-foreground font-mono">{row.username}</span>
+                                        </div>
+                                    ),
+                                },
+                                {
+                                    header: 'Role',
+                                    render: (row) => (
+                                        <Badge
+                                            variant={
+                                                row.role === 'admin'
+                                                    ? 'default'
+                                                    : row.role === 'petugas'
+                                                        ? 'secondary'
+                                                        : 'outline'
+                                            }
+                                            className="capitalize"
+                                        >
+                                            {row.role}
+                                        </Badge>
+                                    ),
+                                },
+                                {
+                                    header: 'Status',
+                                    render: (row) => (
+                                        <Badge
+                                            variant="outline"
+                                            className={
+                                                row.status === 'active'
+                                                    ? 'bg-green-50 text-green-700 border-green-200'
+                                                    : 'bg-red-50 text-red-700 border-red-200'
+                                            }
+                                        >
+                                            {row.status || 'Active'}
+                                        </Badge>
+                                    ),
+                                },
+                                {
+                                    header: 'Terdaftar',
+                                    render: (row) => (
+                                        <span className="text-muted-foreground text-sm">
+                                            {new Date(row.created_at).toLocaleDateString()}
+                                        </span>
+                                    ),
+                                },
+                            ]}
+                            actions={[
+                                {
+                                    label: 'Edit Data',
+                                    icon: <Edit className="mr-2 h-4 w-4" />,
+                                    onClick: (row) => console.log('Edit', row),
+                                },
+                                {
+                                    label: 'Reset Password',
+                                    icon: <KeyRound className="mr-2 h-4 w-4" />,
+                                    onClick: handleResetPassword,
+                                },
+                                {
+                                    label: 'Nonaktifkan',
+                                    icon: <Ban className="mr-2 h-4 w-4" />,
+                                    onClick: (row) => console.log('Deactivate', row),
+                                    className: 'text-yellow-600 focus:text-yellow-600',
+                                },
+                                {
+                                    label: 'Hapus User',
+                                    icon: <Trash2 className="mr-2 h-4 w-4" />,
+                                    onClick: handleDelete,
+                                    className: 'text-red-600 focus:text-red-600',
+                                    separator: true,
+                                },
+                            ]}
+                            emptyMessage="Tidak ada user ditemukan."
+                        />
                     </CardContent>
                 </Card>
             </div>

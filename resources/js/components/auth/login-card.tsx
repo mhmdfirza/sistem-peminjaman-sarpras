@@ -1,6 +1,6 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
-import { LayoutDashboard, Loader2, Lock, LogOut } from 'lucide-react';
-import { FormEventHandler } from 'react';
+import { LayoutDashboard, Loader2, Lock, LogOut, Eye, EyeOff } from 'lucide-react';
+import { FormEventHandler, useState } from 'react';
 import { SharedData } from '@/types';
 
 export default function LoginCard() {
@@ -10,10 +10,20 @@ export default function LoginCard() {
         password: '',
         remember: false,
     });
+    const [showPassword, setShowPassword] = useState(false);
+
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
-        post('/login');
+        post('/login', {
+            onSuccess: () => {
+                // Redirect to dashboard after successful login
+                window.location.href = '/dashboard';
+            },
+            onError: (errors) => {
+                console.error('Login failed:', errors);
+            },
+        });
     };
 
     const handleLogout = (e: React.MouseEvent) => {
@@ -100,18 +110,29 @@ export default function LoginCard() {
                                     <label htmlFor="password" className="block text-sm font-medium leading-6 text-slate-900">
                                         Password
                                     </label>
-                                    <div className="mt-2">
+                                    <div className="mt-2 relative">
                                         <input
                                             id="password"
-                                            type="password"
+                                            type={showPassword ? "text" : "password"}
                                             name="password"
                                             value={data.password}
                                             onChange={(e) => setData('password', e.target.value)}
                                             autoComplete="current-password"
                                             required
-                                            className="block w-full rounded-md border-0 px-2.5 py-2.5 text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6"
+                                            className="block w-full rounded-md border-0 px-2.5 py-2.5 pr-10 text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6"
                                             placeholder="••••••••"
                                         />
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowPassword(!showPassword)}
+                                            className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600 transition-colors"
+                                        >
+                                            {showPassword ? (
+                                                <EyeOff className="h-4 w-4" />
+                                            ) : (
+                                                <Eye className="h-4 w-4" />
+                                            )}
+                                        </button>
                                         {errors.password && (
                                             <p className="mt-1 text-xs text-red-600">{errors.password}</p>
                                         )}

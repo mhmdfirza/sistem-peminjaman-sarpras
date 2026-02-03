@@ -101,7 +101,7 @@ export default function SarprasItemManager({ sarprasId }: Props) {
     };
 
     return (
-        <div className="space-y-4 py-4">
+        <div className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
             {/* Header ... */}
             <div className="flex items-center justify-between">
                 <h3 className="text-lg font-medium">Daftar Unit Fisik</h3>

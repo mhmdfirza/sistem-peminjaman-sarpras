@@ -2,29 +2,15 @@ import { Head, Link, router } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
 import { SharedData } from '@/types';
-import { Edit, MoreHorizontal, Plus, Search, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { Edit, Plus, Search, Trash2 } from 'lucide-react';
+import { useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { useDebounce } from '@/hooks/use-debounce';
 import AppLayout from '@/layouts/app-layout';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import CategoryModal from './components/category-modal';
+import { DataTable } from '@/components/data-table';
 
 interface Category {
     id: number;
@@ -57,9 +43,16 @@ export default function CategoriesIndex({ categories, filters }: Props) {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
 
+    const debouncedSearch = useDebounce(search, 500);
+
+    useEffect(() => {
+        if (debouncedSearch !== filters.search) {
+            router.get('/categories', { ...filters, search: debouncedSearch }, { preserveState: true, replace: true });
+        }
+    }, [debouncedSearch]);
+
     const handleSearch = (term: string) => {
         setSearch(term);
-        router.get('/categories', { ...filters, search: term }, { preserveState: true, replace: true });
     };
 
     const handleDelete = (category: Category) => {
@@ -104,7 +97,7 @@ export default function CategoriesIndex({ categories, filters }: Props) {
                 <div className="flex items-center justify-between">
                     <div>
                         <h1 className="text-2xl font-bold tracking-tight text-slate-900">Manajemen Sarpras</h1>
-                        <p className="text-muted-foreground">Kelola data sarana dan prasarana sekolah.</p>
+                        <p className="text-muted-foreground">Kelola data sarana, prasarana, lokasi, dan kategori.</p>
                     </div>
                     <Button onClick={openCreateModal}>
                         <Plus className="mr-2 h-4 w-4" /> Tambah Kategori
@@ -114,6 +107,7 @@ export default function CategoriesIndex({ categories, filters }: Props) {
                 <Tabs defaultValue="categories" className="w-full">
                     <TabsList>
                         <TabsTrigger value="items" onClick={() => router.get('/sarpras')}>Data Sarpras</TabsTrigger>
+                        <TabsTrigger value="locations" onClick={() => router.get('/locations')}>Lokasi Sarpras</TabsTrigger>
                         <TabsTrigger value="categories" className="data-[state=active]:bg-slate-100">Kategori Sarpras</TabsTrigger>
                     </TabsList>
                 </Tabs>
@@ -134,58 +128,38 @@ export default function CategoriesIndex({ categories, filters }: Props) {
                         </div>
                     </CardHeader>
                     <CardContent>
-                        <div className="rounded-md border">
-                            <Table>
-                                <TableHeader>
-                                    <TableRow className="bg-slate-50">
-                                        <TableHead>Nama Kategori</TableHead>
-                                        <TableHead>Deskripsi</TableHead>
-                                        <TableHead className="text-right">Jumlah Item</TableHead>
-                                        <TableHead className="text-right">Aksi</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {categories.data.length > 0 ? (
-                                        categories.data.map((category) => (
-                                            <TableRow key={category.id}>
-                                                <TableCell className="font-medium">{category.nama}</TableCell>
-                                                <TableCell className="text-muted-foreground">{category.deskripsi || '-'}</TableCell>
-                                                <TableCell className="text-right">{category.sarpras_count}</TableCell>
-                                                <TableCell className="text-right">
-                                                    <DropdownMenu>
-                                                        <DropdownMenuTrigger asChild>
-                                                            <Button variant="ghost" className="h-8 w-8 p-0">
-                                                                <MoreHorizontal className="h-4 w-4" />
-                                                            </Button>
-                                                        </DropdownMenuTrigger>
-                                                        <DropdownMenuContent align="end">
-                                                            <DropdownMenuLabel>Aksi</DropdownMenuLabel>
-                                                            <DropdownMenuItem onClick={() => openEditModal(category)}>
-                                                                <Edit className="mr-2 h-4 w-4" /> Edit
-                                                            </DropdownMenuItem>
-                                                            <DropdownMenuSeparator />
-                                                            <DropdownMenuItem
-                                                                className="text-red-600 focus:text-red-600"
-                                                                onClick={() => handleDelete(category)}
-                                                                disabled={category.sarpras_count > 0}
-                                                            >
-                                                                <Trash2 className="mr-2 h-4 w-4" /> Hapus
-                                                            </DropdownMenuItem>
-                                                        </DropdownMenuContent>
-                                                    </DropdownMenu>
-                                                </TableCell>
-                                            </TableRow>
-                                        ))
-                                    ) : (
-                                        <TableRow>
-                                            <TableCell colSpan={4} className="h-24 text-center">
-                                                Tidak ada kategori ditemukan.
-                                            </TableCell>
-                                        </TableRow>
-                                    )}
-                                </TableBody>
-                            </Table>
-                        </div>
+                        <DataTable
+                            data={categories.data}
+                            keyExtractor={(row) => row.id}
+                            columns={[
+                                {
+                                    header: 'Nama Kategori',
+                                    accessor: 'nama',
+                                    className: 'font-medium',
+                                },
+                                {
+                                    header: 'Deskripsi',
+                                    render: (row) => row.deskripsi || '-',
+                                    className: 'text-muted-foreground',
+                                }
+                            ]}
+                            actions={[
+                                {
+                                    label: 'Edit',
+                                    icon: <Edit className="mr-2 h-4 w-4" />,
+                                    onClick: openEditModal,
+                                },
+                                {
+                                    label: 'Hapus',
+                                    icon: <Trash2 className="mr-2 h-4 w-4" />,
+                                    onClick: handleDelete,
+                                    disabled: (row) => row.sarpras_count > 0,
+                                    className: 'text-red-600 focus:text-red-600',
+                                    separator: true,
+                                },
+                            ]}
+                            emptyMessage="Tidak ada kategori ditemukan."
+                        />
                     </CardContent>
                 </Card>
 
