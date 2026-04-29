@@ -5,18 +5,35 @@ namespace App\Services;
 use App\Models\ActivityLog;
 use Illuminate\Support\Facades\Auth;
 
+/*
+|--------------------------------------------------------------------------
+| Activity Logging Service
+|--------------------------------------------------------------------------
+| This service handles all system activity tracking for audit trails.
+| It centralizes the logging logic to ensure consistent data recording
+| (user ID, action, description, IP, User Agent) across the application.
+| Essential for security monitoring, debugging, and user accountability.
+*/
 class ActivityLogService
 {
     /**
-     * Log an activity
+     * Core logging function to insert activity records into the database.
+     * 
+     * @param int|null $userId ID of the user performing the action (nullable for system actions)
+     * @param string $aksi Categorized action name (e.g., 'Login', 'Peminjaman Approved')
+     * @param string $deskripsi Detailed context of the action performed
+     * @return void
      */
-    public static function log(int $userId, string $aksi, string $deskripsi): void
+    public static function log(?int $userId, string $aksi, string $deskripsi): void
     {
+        // Record activity with client context (IP and User-Agent) for security audits
         ActivityLog::create([
             'user_id' => $userId,
             'aksi' => $aksi,
             'deskripsi' => $deskripsi,
             'timestamp' => now(),
+            'ip_address' => request()->ip(),
+            'user_agent' => request()->userAgent(),
         ]);
     }
 
@@ -110,7 +127,7 @@ class ActivityLogService
             Auth::id(),
             'Pengembalian',
             'Processed return for borrowing ' . $pengembalian->peminjaman->kode_peminjaman .
-            '. Condition: ' . $pengembalian->kondisi_alat
+            '. Total items: ' . $pengembalian->jumlah_kembali
         );
     }
 

@@ -25,12 +25,30 @@ const fetchJson = async <T>(url: string): Promise<T> => {
     return response.json();
 };
 
+/**
+ * Custom hook for managing Two-Factor Authentication (2FA) setup and recovery.
+ * 
+ * This hook handles the communication with the backend to retrieve the 2FA
+ * QR Code, secret key (for manual setup), and recovery codes. It manages the
+ * loading states, errors, and provides functions to trigger the fetch operations.
+ * 
+ * @returns An object containing the 2FA states and helper functions to manage them.
+ */
 export const useTwoFactorAuth = () => {
+    // --- State Management ---
+    // Stores the raw SVG string of the QR code returned by the server
     const [qrCodeSvg, setQrCodeSvg] = useState<string | null>(null);
+    // Stores the alphanumeric secret key for users who can't scan the QR
     const [manualSetupKey, setManualSetupKey] = useState<string | null>(null);
+    // Stores the list of backup recovery codes
     const [recoveryCodesList, setRecoveryCodesList] = useState<string[]>([]);
+    // Collects non-fatal errors during fetch operations
     const [errors, setErrors] = useState<string[]>([]);
 
+    /**
+     * Computed state to determine if the setup data (QR and Key) 
+     * has been successfully loaded and is ready to be displayed.
+     */
     const hasSetupData = useMemo<boolean>(
         () => qrCodeSvg !== null && manualSetupKey !== null,
         [qrCodeSvg, manualSetupKey],

@@ -14,18 +14,23 @@ class CategoryController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Category::select('id', 'nama', 'deskripsi', 'created_at')->withCount('sarpras');
+        $query = Category::withCount('sarpras')->orderBy('created_at', 'desc');
+
+        // Filter trash/normal
+        if ($request->input('status') === 'deleted') {
+            $query->onlyTrashed();
+        }
 
         if ($request->has('search')) {
             $search = $request->search;
-            $query->where('nama', 'like', "%{$search}%");
+            $query->where('nama_kategori', 'like', "%{$search}%");
         }
 
         $categories = $query->paginate(10)->withQueryString();
 
         return Inertia::render('admin/sarpras/categories', [
             'categories' => $categories,
-            'filters' => $request->only(['search']),
+            'filters' => $request->only(['search', 'status']),
         ]);
     }
 
@@ -35,7 +40,7 @@ class CategoryController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'nama' => 'required|string|max:255',
+            'nama_kategori' => 'required|string|max:255',
             'deskripsi' => 'nullable|string',
         ]);
 
@@ -50,7 +55,7 @@ class CategoryController extends Controller
     public function update(Request $request, Category $category)
     {
         $validated = $request->validate([
-            'nama' => 'required|string|max:255',
+            'nama_kategori' => 'required|string|max:255',
             'deskripsi' => 'nullable|string',
         ]);
 
@@ -71,5 +76,32 @@ class CategoryController extends Controller
         $category->delete();
 
         return redirect()->back()->with('success', 'Kategori berhasil dihapus.');
+    }
+
+    /**
+     * Restore a soft-deleted category
+     */
+    public function restore($id)
+    {
+        $category = Category::withTrashed()->findOrFail($id);
+        $category->restore();
+
+        return redirect()->back()->with('success', 'Kategori berhasil dipulihkan.');
+    }
+
+    /**
+     * Permanently delete a category
+     */
+    public function forceDestroy($id)
+    {
+        $category = Category::withTrashed()->findOrFail($id);
+
+        if ($category->sarpras()->withTrashed()->count() > 0) {
+            return redirect()->back()->with('error', 'Tidak dapat menghapus permanen kategori yang memiliki barang sarpras.');
+        }
+
+        $category->forceDelete();
+
+        return redirect()->back()->with('success', 'Kategori berhasil dihapus secara permanen.');
     }
 }

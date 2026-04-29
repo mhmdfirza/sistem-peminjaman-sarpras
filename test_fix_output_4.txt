@@ -1,0 +1,41 @@
+
+   FAIL  Tests\Feature\ActivityLogMetadataTest
+  ⨯ activity log…  2.07s  
+  ⨯ activity log…  0.13s  
+  ──────────────────────  
+   FAILED  Tests\Featu…   
+  The user is not authenticated
+Failed asserting that false is true.
+
+  at tests\Feature\ActivityLogMetadataTest.php:18
+     14▕         'User-Agent' => 'TestAgent/1.0',
+     15▕         'REMOTE_ADDR' => '12.34.56.78',
+     16▕     ]);
+     17▕ 
+  ➜  18▕     $this->assertAuthenticated();
+     19▕ 
+     20▕     $log = ActivityLog::where('user_id', $user->id)
+     21▕         ->where('aksi', 'Login')
+     22▕         ->latest('timestamp')
+
+  ──────────────────────  
+   FAILED  Tests\Featu…   
+  Expecting null not to be null .
+
+  at tests\Feature\ActivityLogMetadataTest.php:55
+     51▕         ->where('aksi', 'Login')
+     52▕         ->latest('timestamp')
+     53▕         ->first();
+     54▕ 
+  ➜  55▕     expect($log)->not->toBeNull();
+     56▕     expect($log->ip_address)->toBe('10.20.30.40');
+     57▕     expect($log->user_agent)->toBe('SpecialAgent/007');
+     58▕ });
+     59▕
+
+  1   tests\Feature\ActivityLogMetadataTest.php:55
+
+
+  Tests:    2 failed (2 assertions)
+  Duration: 2.81s
+

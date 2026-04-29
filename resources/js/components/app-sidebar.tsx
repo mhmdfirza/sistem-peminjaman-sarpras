@@ -3,6 +3,7 @@ import {
     Activity,
     AlertCircle,
     Archive,
+    BarChart3,
     BookOpen,
     Boxes,
     ClipboardCheck,
@@ -39,8 +40,13 @@ const adminNavItems: NavItem[] = [
         icon: LayoutGrid,
     },
     {
+        title: 'Executive Dashboard',
+        href: '/admin/executive-dashboard',
+        icon: BarChart3,
+    },
+    {
         title: 'Manajemen User',
-        href: '/users',
+        href: '/admin/users',
         icon: Users,
     },
     {
@@ -54,11 +60,15 @@ const adminNavItems: NavItem[] = [
             },
             {
                 title: 'Lokasi Sarpras',
-                href: '/locations',
+                href: '/admin/locations',
             },
             {
                 title: 'Kategori Sarpras',
-                href: '/categories',
+                href: '/admin/categories',
+            },
+            {
+                title: 'Departemen',
+                href: '/admin/departments',
             },
         ],
     },
@@ -74,7 +84,7 @@ const adminNavItems: NavItem[] = [
     },
     {
         title: 'Pengaduan',
-        href: '/pengaduan-manage',
+        href: '/pengaduan',
         icon: AlertCircle,
     },
     {
@@ -84,30 +94,35 @@ const adminNavItems: NavItem[] = [
         items: [
             {
                 title: 'Asset Health',
-                href: '/laporan/asset-health',
+                href: '/admin/laporan/asset-health',
             },
             {
                 title: 'Peminjaman',
-                href: '/laporan/peminjaman',
+                href: '/admin/laporan/peminjaman',
             },
             {
                 title: 'Pengembalian',
-                href: '/laporan/pengembalian',
+                href: '/admin/laporan/pengembalian',
             },
             {
                 title: 'Kondisi Barang',
-                href: '/laporan/kondisi-barang',
+                href: '/admin/laporan/kondisi-barang',
             },
             {
                 title: 'Pengaduan',
-                href: '/laporan/pengaduan',
+                href: '/admin/laporan/pengaduan',
             },
         ],
     },
     {
         title: 'Activity Log',
-        href: '/activity-log',
+        href: '/admin/activity-log',
         icon: Activity,
+    },
+    {
+        title: 'Trash / Sampah',
+        href: '/admin/trash',
+        icon: Archive,
     },
 ];
 
@@ -118,24 +133,24 @@ const petugasNavItems: NavItem[] = [
         icon: LayoutGrid,
     },
     {
-        title: 'Peminjaman',
+        title: 'Manajemen Peminjaman',
         href: '/peminjaman',
-        icon: ClipboardCheck,
-    },
-    {
-        title: 'Pengembalian',
-        href: '/pengembalian',
         icon: ClipboardList,
     },
     {
-        title: 'Pengaduan',
-        href: '/pengaduan-manage',
-        icon: AlertCircle,
+        title: 'Pengembalian Barang',
+        href: '/pengembalian',
+        icon: ClipboardCheck,
     },
     {
-        title: 'Data Sarpras',
+        title: 'Daftar Sarpras',
         href: '/sarpras',
         icon: Archive,
+    },
+    {
+        title: 'Pengaduan',
+        href: '/pengaduan',
+        icon: AlertCircle,
     },
 ];
 
@@ -147,23 +162,23 @@ const userNavItems: NavItem[] = [
     },
     {
         title: 'Ajukan Peminjaman',
-        href: '/loans/create',
+        href: '/peminjaman/create', // Creating this route next
         icon: ClipboardCheck,
     },
     {
         title: 'Riwayat Peminjaman',
-        href: '/loans/history',
+        href: '/peminjaman', // Leads to index
         icon: ClipboardList,
     },
     {
         title: 'Pengaduan',
-        href: '/issues/create',
+        href: '/pengaduan',
         icon: AlertCircle,
     },
     {
         title: 'Profil',
-        href: '/profile',
-        icon: Users, // Using Users as profile placeholder
+        href: '/settings/profile',
+        icon: Users,
     },
 ];
 
@@ -172,11 +187,6 @@ const footerNavItems: NavItem[] = [
         title: 'Repository',
         href: 'https://github.com/laravel/react-starter-kit',
         icon: Folder,
-    },
-    {
-        title: 'Documentation',
-        href: 'https://laravel.com/docs/starter-kits#react',
-        icon: BookOpen,
     },
 ];
 

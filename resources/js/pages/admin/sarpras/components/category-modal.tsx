@@ -11,12 +11,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useForm } from '@inertiajs/react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import InputError from '@/components/input-error';
+import { useConfirmation } from '@/context/confirmation-context';
 
 interface Category {
     id: number;
-    nama: string;
+    nama_kategori: string;
     deskripsi: string | null;
 }
 
@@ -28,16 +29,23 @@ interface CategoryModalProps {
 
 export default function CategoryModal({ isOpen, onClose, category }: CategoryModalProps) {
     const isEdit = !!category;
+    const { confirm } = useConfirmation();
 
-    const { data, setData, post, put, processing, errors, reset, clearErrors } = useForm({
-        nama: '',
+    const { data, setData, post, put, processing, errors, reset, clearErrors, transform } = useForm({
+        nama_kategori: '',
         deskripsi: '',
     });
+
+    // Add confirmed flag to all requests
+    transform((data) => ({
+        ...data,
+        confirmed: true,
+    }));
 
     useEffect(() => {
         if (category) {
             setData({
-                nama: category.nama,
+                nama_kategori: category.nama_kategori,
                 deskripsi: category.deskripsi || '',
             });
         } else {
@@ -46,21 +54,33 @@ export default function CategoryModal({ isOpen, onClose, category }: CategoryMod
         clearErrors();
     }, [category, isOpen]);
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+
+        const confirmed = await confirm({
+            title: isEdit ? 'Konfirmasi Perubahan' : 'Konfirmasi Penyimpanan',
+            description: `Apakah Anda yakin ingin ${isEdit ? 'mengubah' : 'menyimpan'} data kategori ini?`,
+            confirmText: isEdit ? 'Ya, Simpan Perubahan' : 'Ya, Simpan Data',
+        });
+
+        if (!confirmed) return;
 
         const options = {
             preserveScroll: true,
+            preserveState: true,
             onSuccess: () => {
                 reset();
                 onClose();
             },
+            onError: (errors: any) => {
+                console.error('Category form error:', errors);
+            }
         };
 
         if (isEdit && category) {
-            put(`/categories/${category.id}`, options);
+            put(route('categories.update', category.id), options);
         } else {
-            post('/categories', options);
+            post(route('categories.store'), options);
         }
     };
 
@@ -86,15 +106,15 @@ export default function CategoryModal({ isOpen, onClose, category }: CategoryMod
 
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div className="space-y-2">
-                        <Label htmlFor="nama">Nama Kategori</Label>
+                        <Label htmlFor="nama_kategori">Nama Kategori</Label>
                         <Input
-                            id="nama"
-                            value={data.nama}
-                            onChange={(e) => setData('nama', e.target.value)}
+                            id="nama_kategori"
+                            value={data.nama_kategori}
+                            onChange={(e) => setData('nama_kategori', e.target.value)}
                             placeholder="Contoh: Elektronik, Furniture"
                             autoFocus
                         />
-                        <InputError message={errors.nama} />
+                        <InputError message={errors.nama_kategori} />
                     </div>
 
                     <div className="space-y-2">

@@ -14,6 +14,9 @@ class ActivityLogController extends Controller
      */
     public function index(Request $request)
     {
+        // Debug: Log that we reached this method
+        Log::info('ActivityLogController@index called');
+
         $query = ActivityLog::with('user');
 
         // Filter by user
@@ -47,6 +50,20 @@ class ActivityLogController extends Controller
         }
 
         $logs = $query->latest('timestamp')->paginate(20);
+
+        // Debug logging
+        \Log::info('Activity Log Query Result', [
+            'logs_count' => $logs->count(),
+            'logs_total' => $logs->total(),
+            'logs_current_page' => $logs->currentPage(),
+            'logs_last_page' => $logs->lastPage(),
+            'first_log' => $logs->first() ? [
+                'id' => $logs->first()->id,
+                'user_id' => $logs->first()->user_id,
+                'aksi' => $logs->first()->aksi,
+                'user_name' => $logs->first()->user?->name,
+            ] : null,
+        ]);
 
         return Inertia::render('admin/activity-log/index', [
             'logs' => $logs,

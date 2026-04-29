@@ -1,0 +1,57 @@
+﻿resources/js/components/app-header.tsx(45,9): error TS2322: Type 'RouteDefinition<"get">' is not assignable to type 'string'.
+resources/js/components/asset-health/asset-health-charts.tsx(73,25): error TS2322: Type '(value: number) => [string, "Jumlah"]' is not assignable to type 'Formatter<number, "Jumlah"> & ((value: number, name: "Jumlah", item: Payload<number, "Jumlah">, index: number, payload: Payload<number, "Jumlah">[]) => ReactNode | [...])'.
+  Type '(value: number) => [string, "Jumlah"]' is not assignable to type 'Formatter<number, "Jumlah">'.
+    Types of parameters 'value' and 'value' are incompatible.
+      Type 'number | undefined' is not assignable to type 'number'.
+        Type 'undefined' is not assignable to type 'number'.
+resources/js/components/asset-health/asset-health-charts.tsx(119,25): error TS2322: Type '(value: number) => [string, "Rusak"]' is not assignable to type 'Formatter<number, "Rusak"> & ((value: number, name: "Rusak", item: Payload<number, "Rusak">, index: number, payload: Payload<number, "Rusak">[]) => ReactNode | [...])'.
+  Type '(value: number) => [string, "Rusak"]' is not assignable to type 'Formatter<number, "Rusak">'.
+    Types of parameters 'value' and 'value' are incompatible.
+      Type 'number | undefined' is not assignable to type 'number'.
+        Type 'undefined' is not assignable to type 'number'.
+resources/js/components/asset-health/asset-health-charts.tsx(158,25): error TS2322: Type '(value: number) => [string, "Kerusakan"]' is not assignable to type 'Formatter<number, "Kerusakan"> & ((value: number, name: "Kerusakan", item: Payload<number, "Kerusakan">, index: number, payload: Payload<number, "Kerusakan">[]) => ReactNode | [...])'.
+  Type '(value: number) => [string, "Kerusakan"]' is not assignable to type 'Formatter<number, "Kerusakan">'.
+    Types of parameters 'value' and 'value' are incompatible.
+      Type 'number | undefined' is not assignable to type 'number'.
+        Type 'undefined' is not assignable to type 'number'.
+resources/js/components/dashboard/exec-dashboard-charts.tsx(50,21): error TS2322: Type '(value: number) => [string, "Utilization Rate"]' is not assignable to type 'Formatter<number, "Utilization Rate"> & ((value: number, name: "Utilization Rate", item: Payload<number, "Utilization Rate">, index: number, payload: Payload<number, "Utilization Rate">[]) => ReactNode | [...])'.
+  Type '(value: number) => [string, "Utilization Rate"]' is not assignable to type 'Formatter<number, "Utilization Rate">'.
+    Types of parameters 'value' and 'value' are incompatible.
+      Type 'number | undefined' is not assignable to type 'number'.
+        Type 'undefined' is not assignable to type 'number'.
+resources/js/components/dashboard/exec-dashboard-charts.tsx(76,21): error TS2322: Type '(value: number) => [string, "Rate"]' is not assignable to type 'Formatter<number, "Rate"> & ((value: number, name: "Rate", item: Payload<number, "Rate">, index: number, payload: Payload<number, "Rate">[]) => ReactNode | [...])'.
+  Type '(value: number) => [string, "Rate"]' is not assignable to type 'Formatter<number, "Rate">'.
+    Types of parameters 'value' and 'value' are incompatible.
+      Type 'number | undefined' is not assignable to type 'number'.
+        Type 'undefined' is not assignable to type 'number'.
+resources/js/components/dashboard/exec-dashboard-charts.tsx(153,63): error TS18048: 'percent' is possibly 'undefined'.
+resources/js/components/dashboard/exec-dashboard-charts.tsx(237,21): error TS2322: Type '(value: number) => [string, "Utilisasi"]' is not assignable to type 'Formatter<number, "Utilisasi"> & ((value: number, name: "Utilisasi", item: Payload<number, "Utilisasi">, index: number, payload: Payload<number, "Utilisasi">[]) => ReactNode | [...])'.
+  Type '(value: number) => [string, "Utilisasi"]' is not assignable to type 'Formatter<number, "Utilisasi">'.
+    Types of parameters 'value' and 'value' are incompatible.
+      Type 'number | undefined' is not assignable to type 'number'.
+        Type 'undefined' is not assignable to type 'number'.
+resources/js/components/dashboard/predictive-cards.tsx(181,33): error TS2322: Type '(value: number) => [string, "Prediksi"]' is not assignable to type 'Formatter<number, "Prediksi"> & ((value: number, name: "Prediksi", item: Payload<number, "Prediksi">, index: number, payload: Payload<number, "Prediksi">[]) => ReactNode | [...])'.
+  Type '(value: number) => [string, "Prediksi"]' is not assignable to type 'Formatter<number, "Prediksi">'.
+    Types of parameters 'value' and 'value' are incompatible.
+      Type 'number | undefined' is not assignable to type 'number'.
+        Type 'undefined' is not assignable to type 'number'.
+resources/js/pages/admin/peminjaman/index.tsx(433,51): error TS2571: Object is of type 'unknown'.
+resources/js/pages/admin/peminjaman/index.tsx(433,97): error TS2571: Object is of type 'unknown'.
+resources/js/pages/admin/peminjaman/index.tsx(507,51): error TS2571: Object is of type 'unknown'.
+resources/js/pages/admin/peminjaman/index.tsx(507,96): error TS2571: Object is of type 'unknown'.
+resources/js/pages/admin/peminjaman/index.tsx(507,142): error TS2571: Object is of type 'unknown'.
+resources/js/pages/admin/peminjaman/index.tsx(592,117): error TS2571: Object is of type 'unknown'.
+resources/js/pages/admin/peminjaman/index.tsx(592,163): error TS2571: Object is of type 'unknown'.
+resources/js/pages/admin/peminjaman/index.tsx(620,116): error TS2571: Object is of type 'unknown'.
+resources/js/pages/admin/peminjaman/index.tsx(620,162): error TS2571: Object is of type 'unknown'.
+resources/js/pages/admin/peminjaman/show.tsx(110,29): error TS2339: Property 'checklists' does not exist on type '{ id: number; kode_peminjaman: string; user: { name: string; role: string; }; sarpras: { nama: string; kode: string; lokasi: { nama: string; }; }; lokasi_asal: { nama: string; }; jumlah: number; tgl_pinjam: string; ... 5 more ...; petugas: { ...; } | null; }'.
+resources/js/pages/admin/peminjaman/show.tsx(110,54): error TS2339: Property 'checklists' does not exist on type '{ id: number; kode_peminjaman: string; user: { name: string; role: string; }; sarpras: { nama: string; kode: string; lokasi: { nama: string; }; }; lokasi_asal: { nama: string; }; jumlah: number; tgl_pinjam: string; ... 5 more ...; petugas: { ...; } | null; }'.
+resources/js/pages/admin/peminjaman/show.tsx(128,53): error TS2339: Property 'checklists' does not exist on type '{ id: number; kode_peminjaman: string; user: { name: string; role: string; }; sarpras: { nama: string; kode: string; lokasi: { nama: string; }; }; lokasi_asal: { nama: string; }; jumlah: number; tgl_pinjam: string; ... 5 more ...; petugas: { ...; } | null; }'.
+resources/js/pages/admin/peminjaman/show.tsx(143,54): error TS2741: Property 'type' is missing in type '{ status: any; }' but required in type 'StatusBadgeProps'.
+resources/js/pages/dashboard.tsx(3,36): error TS2305: Module '"@/types"' has no exported member 'PageProps'.
+resources/js/pages/Pengaduan/Show.tsx(92,43): error TS2339: Property 'kondisi_saat_ini' does not exist on type '{ id: number; nama: string; }'.
+resources/js/pages/Pengaduan/Show.tsx(271,93): error TS2345: Argument of type 'string' is not assignable to parameter of type 'never'.
+resources/js/pages/Pengaduan/Show.tsx(292,98): error TS2345: Argument of type 'string' is not assignable to parameter of type 'never'.
+resources/js/pages/Pengaduan/Show.tsx(300,101): error TS2345: Argument of type 'string' is not assignable to parameter of type 'never'.
+resources/js/pages/Pengaduan/Show.tsx(322,88): error TS2345: Argument of type 'number' is not assignable to parameter of type 'never'.
+resources/js/pages/Pengaduan/Show.tsx(331,101): error TS2345: Argument of type 'string' is not assignable to parameter of type 'never'.

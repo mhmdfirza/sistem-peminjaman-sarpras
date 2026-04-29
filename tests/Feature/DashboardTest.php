@@ -11,3 +11,9 @@ test('authenticated users can visit the dashboard', function () {
 
     $this->get(route('dashboard'))->assertOk();
 });
+
+test('petugas can visit the dashboard', function () {
+    $this->actingAs($user = User::factory()->create(['role' => 'petugas']));
+
+    $this->get(route('dashboard'))->assertOk();
+});

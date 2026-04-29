@@ -1,4 +1,4 @@
-import { Link, useForm, usePage } from '@inertiajs/react';
+import { Link, useForm, usePage, router } from '@inertiajs/react';
 import { LayoutDashboard, Loader2, Lock, LogOut, Eye, EyeOff } from 'lucide-react';
 import { FormEventHandler, useState } from 'react';
 import { SharedData } from '@/types';
@@ -16,10 +16,9 @@ export default function LoginCard() {
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
         post('/login', {
-            onSuccess: () => {
-                // Redirect to dashboard after successful login
-                window.location.href = '/dashboard';
-            },
+            preserveScroll: true,
+            // Inertia will automatically follow the redirect from Laravel/Fortify
+            // This allows session regeneration to work properly
             onError: (errors) => {
                 console.error('Login failed:', errors);
             },
@@ -28,23 +27,22 @@ export default function LoginCard() {
 
     const handleLogout = (e: React.MouseEvent) => {
         e.preventDefault();
-        // Manually trigger logout via form submission to /logout
-        const form = document.createElement('form');
-        form.method = 'POST';
-        form.action = '/logout';
 
-        // Add CSRF token
-        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
-        if (csrfToken) {
-            const input = document.createElement('input');
-            input.type = 'hidden';
-            input.name = '_token';
-            input.value = csrfToken;
-            form.appendChild(input);
-        }
-
-        document.body.appendChild(form);
-        form.submit();
+        // Use Inertia router for proper CSRF token regeneration
+        router.post('/logout', {}, {
+            preserveState: false,  // CRITICAL: Force fresh state
+            preserveScroll: false,
+            onSuccess: () => {
+                // Inertia will automatically:
+                // 1. Clear all cache
+                // 2. Reload page with fresh CSRF token
+                // 3. Reset component state
+                router.reload({ only: [] }); // Force full page reload with fresh data
+            },
+            onError: (errors) => {
+                console.error('Logout failed:', errors);
+            }
+        });
     };
 
     return (
@@ -152,6 +150,11 @@ export default function LoginCard() {
                                         <label htmlFor="remember-me" className="ml-2 block text-sm text-slate-900">
                                             Ingat saya
                                         </label>
+                                    </div>
+                                    <div className="text-sm">
+                                        <Link href="/forgot-password" className="font-semibold text-blue-600 hover:text-blue-500 transition-colors">
+                                            Lupa password?
+                                        </Link>
                                     </div>
                                 </div>
 

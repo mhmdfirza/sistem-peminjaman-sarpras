@@ -1,0 +1,47 @@
+
+   FAIL  Tests\Feature\ActivityLogMetadataTest
+  ⨯ activity log…  2.10s  
+  ⨯ activity log…  0.09s  
+  ──────────────────────  
+   FAILED  Tests\Featu…   
+  Failed asserting that two strings are identical.
+--- Expected
++++ Actual
+@@ @@
+-'127.0.0.1'
++'12.34.56.78'
+
+  at tests\Feature\ActivityLogMetadataTest.php:30
+     26▕         dump(ActivityLog::all()->toArray());
+     27▕     }
+     28▕ 
+     29▕     expect($log)->not->toBeNull();
+  ➜  30▕     expect($log->ip_address)->toBe('127.0.0.1'); // Laravel testing often defaults to localhost or 127.0.0.1 even if REMOTE_ADDR is set in headers, let's verify behavior.
+     31▕     // Actually, in feature tests, we can set the server variables.
+     32▕ });
+     33▕ 
+     34▕ test('activity log captures ip address and user agent correctly', function () {
+
+  1   tests\Feature\ActivityLogMetadataTest.php:30
+
+  ──────────────────────  
+   FAILED  Tests\Featu…   
+  Expecting null not to be null .
+
+  at tests\Feature\ActivityLogMetadataTest.php:55
+     51▕         ->where('aksi', 'Login')
+     52▕         ->latest('timestamp')
+     53▕         ->first();
+     54▕ 
+  ➜  55▕     expect($log)->not->toBeNull();
+     56▕     expect($log->ip_address)->toBe('10.20.30.40');
+     57▕     expect($log->user_agent)->toBe('SpecialAgent/007');
+     58▕ });
+     59▕
+
+  1   tests\Feature\ActivityLogMetadataTest.php:55
+
+
+  Tests:    2 failed (4 assertions)
+  Duration: 2.68s
+

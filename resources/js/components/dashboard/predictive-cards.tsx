@@ -17,11 +17,23 @@ import { format } from 'date-fns';
 import { id } from 'date-fns/locale';
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
-// Failure Rate Card
+/**
+ * Props for FailureRateCard.
+ */
 interface FailureRateCardProps {
+    /** Array of assets with predicted failure risk and damage history */
     data: FailurePrediction[];
 }
 
+/**
+ * Displays a table of assets ranked by predicted failure risk.
+ *
+ * Risk levels ('High', 'Medium', 'Low') are mapped to visually distinct badge colors
+ * (red / yellow / green) for instant visual triage. Only the top 5 items are shown
+ * (`data.slice(0, 5)`) to keep the card compact on the dashboard.
+ *
+ * This data is produced by the backend damage-frequency algorithm in `LaporanController`.
+ */
 export function FailureRateCard({ data }: FailureRateCardProps) {
     const getRiskBadgeVariant = (risk: string) => {
         switch (risk) {
@@ -95,11 +107,21 @@ export function FailureRateCard({ data }: FailureRateCardProps) {
     );
 }
 
-// Maintenance Schedule Card
+/**
+ * Props for MaintenanceScheduleCard.
+ */
 interface MaintenanceScheduleCardProps {
+    /** List of preventive maintenance recommendations with suggested dates and reasons */
     data: MaintenanceRecommendation[];
 }
 
+/**
+ * Displays a table of preventive maintenance recommendations.
+ *
+ * Dates (`tanggal_disarankan`) are formatted to a human-friendly Indonesian locale
+ * using `date-fns` (e.g., '15 Mar 2024'). This is the counterpart of the
+ * `LaporanController` recommendation engine's 'Maintenance Rutin' suggestion type.
+ */
 export function MaintenanceScheduleCard({ data }: MaintenanceScheduleCardProps) {
     return (
         <Card>
@@ -139,11 +161,21 @@ export function MaintenanceScheduleCard({ data }: MaintenanceScheduleCardProps) 
     );
 }
 
-// Demand Forecast Card
+/**
+ * Props for DemandForecastCard.
+ */
 interface DemandForecastCardProps {
+    /** Monthly demand forecast data for the next N months */
     data: DemandForecastItem[];
 }
 
+/**
+ * Renders an area chart visualising the predicted borrowing demand for upcoming months.
+ *
+ * Uses a gradient fill (purple, via `linearGradient` SVG definition) to visually
+ * convey that these are forecast/predicted values rather than historical facts.
+ * The gradient ID (`colorPrediksi`) must remain unique within the page's SVG context.
+ */
 export function DemandForecastCard({ data }: DemandForecastCardProps) {
     return (
         <Card>

@@ -53,6 +53,19 @@ class RoleSeeder extends Seeder
             ]
         );
 
+        // 2. Petugas (Operator Gudang / Teknisi)
+        User::updateOrCreate(
+            ['username' => 'petugasrpl'],
+            [
+                'name' => 'Petugas RPL',
+                'email' => 'petugasrpl@sarpras.com',
+                'email_verified_at' => now(),
+                'role' => 'petugas',
+                'password' => Hash::make('password'),
+                'remember_token' => Str::random(10),
+            ]
+        );
+
         // 3. Pegawai Internal (Standard User)
         User::updateOrCreate(
             ['username' => 'user'],

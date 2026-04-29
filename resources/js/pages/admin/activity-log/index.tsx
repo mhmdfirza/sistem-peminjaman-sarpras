@@ -52,11 +52,28 @@ interface Props {
 }
 
 export default function ActivityLogIndex({ logs, filters }: Props) {
+    // Debug logging
+    console.log('ActivityLogIndex component mounted');
+    console.log('Received props:', { logs, filters });
+
+    // Sanity check - ensure logs has required structure
+    if (!logs || !logs.data) {
+        console.error('Invalid logs structure:', logs);
+        return (
+            <AdminLayout>
+                <Head title="Activity Log" />
+                <div className="p-4 text-red-500">
+                    ⚠️ Error: Invalid data structure from server
+                </div>
+            </AdminLayout>
+        );
+    }
+
     // Filters
-    const [aksiFilter, setAksiFilter] = useState(filters.aksi || "");
-    const [searchQuery, setSearchQuery] = useState(filters.search || "");
-    const [startDate, setStartDate] = useState(filters.start_date || "");
-    const [endDate, setEndDate] = useState(filters.end_date || "");
+    const [aksiFilter, setAksiFilter] = useState(filters?.aksi || "");
+    const [searchQuery, setSearchQuery] = useState(filters?.search || "");
+    const [startDate, setStartDate] = useState(filters?.start_date || "");
+    const [endDate, setEndDate] = useState(filters?.end_date || "");
     const [showFilters, setShowFilters] = useState(false);
 
     const applyFilters = () => {
@@ -169,72 +186,69 @@ export default function ActivityLogIndex({ logs, filters }: Props) {
 
                 {/* Table */}
                 <div className="bg-card rounded-lg border">
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Waktu</TableHead>
-                                <TableHead>User</TableHead>
-                                <TableHead>Role</TableHead>
-                                <TableHead>Aktivitas</TableHead>
-                                <TableHead>Deskripsi</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {logs.data.length === 0 ? (
-                                <TableRow>
-                                    <TableCell
-                                        colSpan={5}
-                                        className="text-center py-8 text-muted-foreground"
-                                    >
-                                        Tidak ada data activity log
-                                    </TableCell>
-                                </TableRow>
-                            ) : (
-                                logs.data.map((log) => (
-                                    <TableRow key={log.id}>
-                                        <TableCell className="whitespace-nowrap">
-                                            {format(new Date(log.timestamp), "dd/MM/yyyy HH:mm:ss")}
-                                        </TableCell>
-                                        <TableCell>{log.user.name}</TableCell>
-                                        <TableCell>
-                                            <span className="capitalize text-sm text-muted-foreground">
-                                                {log.user.role}
-                                            </span>
-                                        </TableCell>
-                                        <TableCell>
-                                            <span className="font-medium">{log.aksi}</span>
-                                        </TableCell>
-                                        <TableCell className="max-w-md truncate">
-                                            {log.deskripsi}
-                                        </TableCell>
+                    {logs.data && logs.data.length > 0 ? (
+                        <>
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Waktu</TableHead>
+                                        <TableHead>User</TableHead>
+                                        <TableHead>Role</TableHead>
+                                        <TableHead>Aktivitas</TableHead>
+                                        <TableHead>Deskripsi</TableHead>
                                     </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
+                                </TableHeader>
+                                <TableBody>
+                                    {logs.data.map((log) => (
+                                        <TableRow key={log.id}>
+                                            <TableCell className="whitespace-nowrap">
+                                                {format(new Date(log.timestamp), "dd/MM/yyyy HH:mm:ss")}
+                                            </TableCell>
+                                            <TableCell>{log.user.name}</TableCell>
+                                            <TableCell>
+                                                <span className="capitalize text-sm text-muted-foreground">
+                                                    {log.user.role}
+                                                </span>
+                                            </TableCell>
+                                            <TableCell>
+                                                <span className="font-medium">{log.aksi}</span>
+                                            </TableCell>
+                                            <TableCell className="max-w-md truncate">
+                                                {log.deskripsi}
+                                            </TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
 
-                    {/* Pagination */}
-                    {logs.last_page > 1 && (
-                        <div className="border-t p-4 flex items-center justify-between">
-                            <div className="text-sm text-muted-foreground">
-                                Menampilkan {logs.data.length} dari {logs.total} data
-                            </div>
-                            <div className="flex gap-2">
-                                {Array.from({ length: logs.last_page }, (_, i) => i + 1).map(
-                                    (page) => (
-                                        <Button
-                                            key={page}
-                                            size="sm"
-                                            variant={page === logs.current_page ? "default" : "outline"}
-                                            onClick={() =>
-                                                router.get(route("activity-log.index", { page }))
-                                            }
-                                        >
-                                            {page}
-                                        </Button>
-                                    )
-                                )}
-                            </div>
+                            {/* Pagination */}
+                            {logs.last_page > 1 && (
+                                <div className="border-t p-4 flex items-center justify-between">
+                                    <div className="text-sm text-muted-foreground">
+                                        Menampilkan {logs.data.length} dari {logs.total} data
+                                    </div>
+                                    <div className="flex gap-2">
+                                        {Array.from({ length: logs.last_page }, (_, i) => i + 1).map(
+                                            (page) => (
+                                                <Button
+                                                    key={page}
+                                                    size="sm"
+                                                    variant={page === logs.current_page ? "default" : "outline"}
+                                                    onClick={() =>
+                                                        router.get(route("activity-log.index", { page }))
+                                                    }
+                                                >
+                                                    {page}
+                                                </Button>
+                                            )
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+                        </>
+                    ) : (
+                        <div className="p-8 text-center">
+                            <p className="text-muted-foreground">Tidak ada data activity log</p>
                         </div>
                     )}
                 </div>

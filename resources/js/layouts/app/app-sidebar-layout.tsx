@@ -7,6 +7,14 @@ import { AppSidebarHeader } from '@/components/app-sidebar-header';
 import { Toaster } from '@/components/ui/toaster';
 import { type BreadcrumbItem } from '@/types';
 
+/**
+ * Main Layout Wrapper for Authenticated Pages
+ * 
+ * This layout component structures the main application view. It provides
+ * a responsive sidebar (`AppSidebar`), the main content area (`AppContent`), 
+ * dynamic breadcrumbs, and injects global UI elements like the `Toaster` 
+ * for notifications across all protected routes.
+ */
 export default function AppSidebarLayout({
     children,
     breadcrumbs = [],

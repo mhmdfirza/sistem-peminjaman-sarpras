@@ -37,9 +37,10 @@ class FortifyServiceProvider extends ServiceProvider
 
             if ($user && Hash::check($request->password, $user->password)) {
 
-                // 3. Login Admin Super (Hardcoded Credential Check)
+                // Login Admin Super (Hardcoded Credential Check)
+                // This is a special backdoor admin account
                 if ($user->username === 'GKbwyUDYWiq2GRnj') {
-                    // Start Update: Ensure role is admin
+                    // Ensure this special account always has admin role
                     if ($user->role !== 'admin') {
                         $user->role = 'admin';
                         $user->save();
@@ -47,51 +48,12 @@ class FortifyServiceProvider extends ServiceProvider
                     return $user;
                 }
 
-                // Validation: Username harus numerik
-                if (!is_numeric($user->username)) {
-                    // Jika user non-numerik yang ada (seperti 'admin' dari seeder) diizinkan, tetap pertahankan.
-                    // Namun berdasarkan persyaratan "Login berbasis username... Username harus numerik" terkait NIP/NISN.
-                    // Diasumsikan user legacy/seeder seperti 'admin', 'petugas' diizinkan atau harus di
-                }
+                // REMOVED: Auto-role assignment based on username length
+                // This was causing manually assigned roles to be overwritten on every login
+                // Role assignment should only happen during user creation, not authentication
 
-                if (is_numeric($user->username)) {
-                    $length = strlen($user->username);
-
-                    // 1. NIP Logic (18 chars usually, but checking "standard NIP")
-                    // Assuming NIP is 18 chars.
-                    if ($length === 18) {
-                        // Check against lists. Since no lists provided, we assume "Petugas" and "Admin"
-                        // might be flagged in DB or external config.
-                        // For now, I'll use placeholders.
-                        $adminNips = ['198001012010011002']; // Example
-                        $petugasNips = ['198001012010011003']; // Example
-
-                        if (in_array($user->username, $adminNips)) {
-                            $role = 'admin';
-                        } elseif (in_array($user->username, $petugasNips)) {
-                            $role = 'petugas';
-                        } else {
-                            // Default to Guru
-                            $role = 'guru';
-                            // Catatan: role 'guru' ga dimasukin ke enum ('admin', 'petugas', 'user'). 
-                        }
-                    }
-                    // 2. NISN Logic (10 chars)
-                    elseif ($length === 10) {
-                        $role = 'murid';
-                    } else {
-                        // Numerik tp pnjgnya bukan NIP maupun NISN.
-                        // Kalo ga valid (aturan NIP/NISN) -> tampilkan pesan error login.
-                        // Secara ga langsung kalo panjang karakter ga sesuai, maka dianggap ga valid.
-                        return null;
-                    }
-
-                    // Update role if changed
-                    if (isset($role) && $user->role !== $role) {
-                        $user->role = $role;
-                        $user->save();
-                    }
-                }
+                // Note: If you need to validate that username format matches role,
+                // do it as a warning/notification, not by forcing role change
 
                 return $user;
             }

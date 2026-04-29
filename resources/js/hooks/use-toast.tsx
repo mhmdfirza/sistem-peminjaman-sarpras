@@ -56,8 +56,17 @@ interface State {
     toasts: ToasterToast[]
 }
 
+// --- Global State Management ---
+// We use a global memory state and a custom pub/sub (listeners) pattern 
+// instead of React Context to allow toast() to be called from anywhere, 
+// including outside of React components (e.g., standard JS utility files).
+
 const toastTimeouts = new Map<string, ReturnType<typeof setTimeout>>()
 
+/**
+ * Adds a toast to a queue to be completely removed from the DOM 
+ * after the exit animation completes.
+ */
 const addToRemoveQueue = (toastId: string) => {
     if (toastTimeouts.has(toastId)) {
         return
@@ -171,6 +180,11 @@ function toast({ ...props }: Toast) {
     }
 }
 
+/**
+ * React Hook for accessing toast state and rendering logic.
+ * Components that need to render toasts should use this hook to subscribe
+ * to the global toast memory state.
+ */
 function useToast() {
     const [state, setState] = React.useState<State>(memoryState)
 

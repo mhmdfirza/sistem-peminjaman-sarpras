@@ -5,8 +5,28 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import axios from 'axios';
+import { route as ziggyRoute } from 'ziggy-js';
+import { Ziggy } from './ziggy';
 
 import { initializeTheme } from './hooks/use-appearance';
+
+// Make Ziggy route function available globally
+declare global {
+    interface Window {
+        route: any;
+    }
+}
+
+window.route = (name: string, params?: any, absolute?: boolean) => {
+    try {
+        return ziggyRoute(name, params, absolute, Ziggy as any);
+    } catch (error) {
+        console.error('Route error:', error, 'Route name:', name, 'Params:', params);
+        throw error;
+    }
+};
+
+console.log('✓ Ziggy route function configured globally');
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
@@ -15,20 +35,10 @@ const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
 axios.defaults.withCredentials = true;
 
-// Get CSRF token from meta tag and set globally
-const csrfTokenMeta = document.head.querySelector<HTMLMetaElement>('meta[name="csrf-token"]');
-if (csrfTokenMeta) {
-    const token = csrfTokenMeta.content;
-    // Set CSRF token in default headers for all requests
-    axios.defaults.headers.common['X-CSRF-TOKEN'] = token;
+// Make axios globally available
+(window as any).axios = axios;
 
-    // Make axios globally available
-    (window as any).axios = axios;
-
-    console.log('✓ CSRF Token configured:', token.substring(0, 10) + '...');
-} else {
-    console.error('✗ CSRF token not found in meta tags!');
-}
+import { ConfirmationProvider } from './context/confirmation-context';
 
 createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
@@ -40,9 +50,13 @@ createInertiaApp({
     setup({ el, App, props }) {
         const root = createRoot(el);
 
+        /* ... imports ... */
+
         root.render(
             <StrictMode>
-                <App {...props} />
+                <ConfirmationProvider>
+                    <App {...props} />
+                </ConfirmationProvider>
             </StrictMode>,
         );
     },
@@ -51,20 +65,7 @@ createInertiaApp({
     },
 });
 
-// CRITICAL: Add CSRF token to every Inertia request
-router.on('before', (event) => {
-    const token = document.head.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
-    if (token) {
-        // Ensure CSRF token is in headers for this request
-        event.detail.visit.headers = {
-            ...event.detail.visit.headers,
-            'X-CSRF-TOKEN': token,
-        };
-        console.log('🔒 Adding CSRF token to request:', event.detail.visit.method, event.detail.visit.url);
-    } else {
-        console.error('❌ No CSRF token found for request!');
-    }
-});
+
 
 // Initialize theme
 initializeTheme();

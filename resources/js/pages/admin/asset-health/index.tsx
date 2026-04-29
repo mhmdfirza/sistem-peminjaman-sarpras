@@ -37,7 +37,9 @@ import {
     ConditionPieChart,
     DamageByCategoryChart,
     MonthlyDamageTrendChart,
+    TopDamagedAssetsChart,
 } from '@/components/asset-health/asset-health-charts';
+import { StatusBadge } from '@/components/status-badge';
 import { format } from 'date-fns';
 import { id } from 'date-fns/locale';
 import {
@@ -54,8 +56,10 @@ import { router } from '@inertiajs/react';
 interface AssetHealthProps {
     summary: {
         totalAssets: number;
+        goodAssets: number;
         severelyDamaged: number;
         needsMaintenance: number;
+        overdueMaintenance: number;
         lostAssets: number;
         healthyPercent: number;
     };
@@ -120,14 +124,16 @@ interface AssetHealthProps {
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/dashboard' },
-    { title: 'Laporan Asset Health', href: '/laporan/asset-health' },
+    { title: 'Laporan Asset Health', href: '/admin/laporan/asset-health' },
 ];
 
 export default function AssetHealthReport({
     summary = {
         totalAssets: 0,
+        goodAssets: 0,
         severelyDamaged: 0,
         needsMaintenance: 0,
+        overdueMaintenance: 0,
         lostAssets: 0,
         healthyPercent: 0,
     },
@@ -147,7 +153,7 @@ export default function AssetHealthReport({
     const [selectedAssetForTimeline, setSelectedAssetForTimeline] = useState<string | null>(null);
 
     const applyFilters = () => {
-        router.get('/laporan/asset-health', {
+        router.get('/admin/laporan/asset-health', {
             start_date: startDate,
             end_date: endDate,
             location_id: locationFilter,
@@ -163,19 +169,19 @@ export default function AssetHealthReport({
         setEndDate('');
         setLocationFilter('all');
         setCategoryFilter('all');
-        router.get('/laporan/asset-health');
+        router.get('/admin/laporan/asset-health');
     };
 
-    const getStatusBadge = (status: string) => {
+    const getStatusVariant = (status: string) => {
         switch (status) {
-            case 'Rusak Berat':
+            case 'rusak_berat':
                 return 'bg-red-100 text-red-700 hover:bg-red-100';
-            case 'Butuh Maintenance':
+            case 'rusak_ringan':
                 return 'bg-yellow-100 text-yellow-700 hover:bg-yellow-100';
-            case 'Baik':
+            case 'baik':
                 return 'bg-green-100 text-green-700 hover:bg-green-100';
             default:
-                return '';
+                return 'bg-gray-100 text-gray-700';
         }
     };
 
@@ -293,7 +299,7 @@ export default function AssetHealthReport({
                 </Card>
 
                 {/* Summary Cards */}
-                <div className="grid gap-4 md:grid-cols-5">
+                <div className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-7">
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                             <CardTitle className="text-sm font-medium">Total Aset</CardTitle>
@@ -304,6 +310,19 @@ export default function AssetHealthReport({
                                 {summary.totalAssets}
                             </div>
                             <p className="text-xs text-muted-foreground">Aset terdata</p>
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm font-medium">Kondisi Baik</CardTitle>
+                            <TrendingUp className="h-4 w-4 text-green-500" />
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-2xl font-bold text-green-600">
+                                {summary.goodAssets}
+                            </div>
+                            <p className="text-xs text-muted-foreground">Unit siap pakai</p>
                         </CardContent>
                     </Card>
 
@@ -322,14 +341,14 @@ export default function AssetHealthReport({
 
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Maintenance</CardTitle>
+                            <CardTitle className="text-sm font-medium">Rusak Ringan</CardTitle>
                             <Wrench className="h-4 w-4 text-yellow-500" />
                         </CardHeader>
                         <CardContent>
                             <div className="text-2xl font-bold text-yellow-600">
                                 {summary.needsMaintenance}
                             </div>
-                            <p className="text-xs text-muted-foreground">Butuh perawatan</p>
+                            <p className="text-xs text-muted-foreground">Butuh perbaikan rutin</p>
                         </CardContent>
                     </Card>
 
@@ -343,6 +362,19 @@ export default function AssetHealthReport({
                                 {summary.lostAssets}
                             </div>
                             <p className="text-xs text-muted-foreground">Aset hilang</p>
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm font-medium">Jadwal Lewat</CardTitle>
+                            <AlertTriangle className="h-4 w-4 text-orange-500" />
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-2xl font-bold text-orange-600">
+                                {summary.overdueMaintenance || 0}
+                            </div>
+                            <p className="text-xs text-muted-foreground">Perlu maintenance</p>
                         </CardContent>
                     </Card>
 
@@ -397,13 +429,7 @@ export default function AssetHealthReport({
                                                     {asset.lokasi}
                                                 </TableCell>
                                                 <TableCell>
-                                                    <Badge
-                                                        className={getStatusBadge(
-                                                            asset.kondisi_terakhir,
-                                                        )}
-                                                    >
-                                                        {asset.kondisi_terakhir}
-                                                    </Badge>
+                                                    <StatusBadge status={asset.kondisi_terakhir} type="kondisi" />
                                                 </TableCell>
                                                 <TableCell className="text-right font-mono text-sm">
                                                     {asset.durasi_rusak_hari} hari
@@ -422,49 +448,7 @@ export default function AssetHealthReport({
                             <CardDescription>Aset dengan frekuensi kerusakan tertinggi</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            <div className="rounded-md border">
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow>
-                                            <TableHead className="w-12">#</TableHead>
-                                            <TableHead>Nama Aset</TableHead>
-                                            <TableHead className="text-center">Frekuensi</TableHead>
-                                            <TableHead>Status</TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {topDamagedAssets.slice(0, 6).map((asset) => (
-                                            <TableRow key={asset.ranking}>
-                                                <TableCell className="font-medium">
-                                                    {asset.ranking}
-                                                </TableCell>
-                                                <TableCell>
-                                                    <div>
-                                                        <p className="font-medium text-sm">
-                                                            {asset.nama_aset}
-                                                        </p>
-                                                        <p className="text-xs text-muted-foreground">
-                                                            {asset.kategori}
-                                                        </p>
-                                                    </div>
-                                                </TableCell>
-                                                <TableCell className="text-center font-bold text-red-600">
-                                                    {asset.jumlah_kerusakan}x
-                                                </TableCell>
-                                                <TableCell>
-                                                    <Badge
-                                                        className={getStatusBadge(
-                                                            asset.status_saat_ini,
-                                                        )}
-                                                    >
-                                                        {asset.status_saat_ini}
-                                                    </Badge>
-                                                </TableCell>
-                                            </TableRow>
-                                        ))}
-                                    </TableBody>
-                                </Table>
-                            </div>
+                            <TopDamagedAssetsChart data={topDamagedAssets} />
                         </CardContent>
                     </Card>
                 </div>
@@ -566,9 +550,7 @@ export default function AssetHealthReport({
                                                 {rec.frekuensi_rusak}x
                                             </TableCell>
                                             <TableCell>
-                                                <Badge className={getStatusBadge(rec.kondisi_terakhir)}>
-                                                    {rec.kondisi_terakhir}
-                                                </Badge>
+                                                <StatusBadge status={rec.kondisi_terakhir} type="kondisi" />
                                             </TableCell>
                                             <TableCell>
                                                 <Badge

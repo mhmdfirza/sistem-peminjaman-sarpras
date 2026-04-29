@@ -6,179 +6,446 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Lokasi;
 use App\Models\Sarpras;
+use App\Models\SarprasUnit;
+use App\Services\MinioStorageService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
+use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 class SarprasController extends Controller
 {
     public function index(Request $request)
     {
-        // We group by name to show "Products", ignoring differences in code/id/image for the grouping.
-        // We select the Max ID to use as a key, and count(*) as total items.
-        // Also take the FIRST category that matches the name group (they should be uniform).
-        $query = Sarpras::select(
-            'nama',
-            'kategori',
-            DB::raw('count(*) as total'),
-            DB::raw('max(id) as id') // Representative ID
-        )
-            ->groupBy('nama', 'kategori');
+        $query = Sarpras::with(['category', 'units', 'lokasi']);
 
         // Search
-        if ($request->has('search') && $request->search) {
+        if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
-                // Since we group by name, simple where is fine for name/category
                 $q->where('nama', 'like', "%{$search}%")
-                    ->orWhere('kategori', 'like', "%{$search}%")
-                    // Searching by specific code is harder with GroupBy unless we join or use HAVING
-                    // For now, let's assume search works on the grouped fields or we search ALL rows then group.
-                    ->orWhere('kode', 'like', "%{$search}%");
+                    ->orWhere('kode', 'like', "%{$search}%")
+                    ->orWhere('merk_tipe', 'like', "%{$search}%");
             });
         }
 
-        // Filter Location (If any item in the group is at location? Or all?)
-        // Assuming products are usually stored in one location or we filter *before* grouping.
-        if ($request->has('lokasi') && $request->lokasi && $request->lokasi !== 'all') {
-            $query->where('lokasi_id', $request->lokasi);
-        }
-
         // Filter Category
-        if ($request->has('kategori') && $request->kategori && $request->kategori !== 'all') {
-            $query->where('kategori', $request->kategori);
+        if ($request->filled('category_id') && $request->category_id !== 'all') {
+            $query->where('category_id', $request->category_id);
         }
 
-        // Filter Condition: If filter is on, we only show groups that HAVE items in that condition?
-        // Or we filtering items.
-        // This is complex for index. Let's simplify: Index shows Products regardless of condition mix.
-        // But if user filters "Rusak", maybe they want to see Products that HAVE broken items.
-        if ($request->has('kondisi') && $request->kondisi && $request->kondisi !== 'all') {
-            $query->where('kondisi_saat_ini', $request->kondisi);
+        // Filter Keterangan
+        if ($request->filled('keterangan') && $request->keterangan !== 'all') {
+            $query->where('keterangan', $request->keterangan);
         }
 
-        // Sort
-        $sort = $request->input('sort', 'created_at');
-        // If sorting by created_at, we need an aggregate like MAX(created_at)
-        if ($sort === 'created_at') {
-            $query->orderBy(DB::raw('max(created_at)'), $request->input('direction', 'desc'));
-        } else {
-            $query->orderBy($sort, $request->input('direction', 'desc'));
+        // Filter Status (via Units)
+        if ($request->filled('status') && $request->status !== 'all') {
+            $query->whereHas('units', function ($q) use ($request) {
+                $q->where('status', $request->status);
+            });
         }
 
-        $sarpras = $query->paginate(10)->withQueryString();
+        // Filter based on User Location (Petugas)
+        $query->forPetugas(Auth::user());
+
+        $sarpras = $query->latest()
+            ->withCount('units')
+            ->paginate(10)
+            ->withQueryString();
 
         $sarpras->getCollection()->transform(function ($item) {
-            $item->items_count = $item->total;
+            $item->jumlah_stok = $item->units_count;
             return $item;
         });
 
-        // Optimization: Cache locations and categories for dropdowns (1 hour)
+        // Dropdowns data - Cached for 1 hour
+        $categories = \Illuminate\Support\Facades\Cache::remember('categories_list', 3600, function () {
+            return \App\Models\Category::select('id', 'nama_kategori')->orderBy('nama_kategori')->get();
+        });
+
         $locations = \Illuminate\Support\Facades\Cache::remember('locations_list', 3600, function () {
             return Lokasi::select('id', 'nama_lokasi')->get();
         });
 
-        // Use Category model if available, otherwise fallback to Sarpras distinct
-        $categories = \Illuminate\Support\Facades\Cache::remember('categories_list', 3600, function () {
-            return \App\Models\Category::select('nama')->orderBy('nama')->get()->pluck('nama');
-        });
-
         return Inertia::render('admin/sarpras/index', [
             'sarpras' => $sarpras,
-            'locations' => $locations,
             'categories' => $categories,
-            'filters' => $request->only(['search', 'lokasi', 'kategori', 'kondisi', 'sort', 'direction']),
+            'locations' => $locations,
+            'filters' => $request->only(['search', 'category_id', 'keterangan', 'status']),
         ]);
     }
 
     public function store(Request $request)
     {
-        // Create the FIRST item of a Product group
-        $request->validate([
+        $validated = $request->validate([
             'kode' => 'required|string|unique:sarpras,kode',
             'nama' => 'required|string|max:255',
-            'kategori' => 'required|string|max:255',
-            'lokasi_id' => 'required|exists:lokasi,id',
-            'jumlah_stok' => 'nullable|integer|min:1',
-            'kondisi_saat_ini' => 'required|string',
-            'status' => 'required|in:tersedia,dipinjam,maintenance',
-            'catatan' => 'nullable|string',
+            'category_id' => 'nullable|exists:categories,id',
+            'merk_tipe' => 'nullable|string|max:255',
+            'spesifikasi' => 'nullable|string',
+            'keterangan' => 'required|in:asset,consumable',
+            'frekuensi_maintenance' => 'nullable|integer|min:0',
             'image' => 'nullable|image|max:2048',
+            // Fields for initial unit creation
+            'jumlah_stok' => 'nullable|integer|min:0',
+            'lokasi_id' => 'nullable|exists:lokasi,id',
+            'kondisi_saat_ini' => 'nullable|string',
+            'status' => 'nullable|string',
         ]);
 
-        DB::transaction(function () use ($request) {
-            $data = $request->all();
-            // $data['jumlah_stok'] = 1; // Removed force 1 per row to allow bulk items
-            if (!isset($data['jumlah_stok'])) {
-                $data['jumlah_stok'] = 1;
-            }
+        if ($request->hasFile('image')) {
+            $storageService = new MinioStorageService();
+            $category = \App\Models\Category::find($validated['category_id']);
+            $validated['image'] = $storageService->uploadSarprasImage($request->file('image'), $category?->nama_kategori);
+        }
 
-            if ($request->hasFile('image')) {
-                $data['image'] = $request->file('image')->store('sarpras/images', 'public');
-            }
+        $sarpras = Sarpras::create($validated);
 
-            $sarpras = Sarpras::create($data);
+        if (!empty($request->jumlah_stok) && $request->jumlah_stok > 0 && !empty($request->lokasi_id)) {
+            $this->generateUnits($sarpras, $request->jumlah_stok, [
+                'lokasi_id' => $request->lokasi_id,
+                'kondisi' => strtolower($request->kondisi_saat_ini ?? 'baik'),
+                'status' => $request->status ?? 'tersedia',
+                'tanggal_perolehan' => now(),
+            ]);
+        }
 
-            $this->logActivity('Created sarpras: ' . $sarpras->nama);
-        });
-
-        return redirect()->back()->with('success', 'Data sarpras berhasil ditambahkan.');
+        return redirect()->back()->with('success', 'Master barang berhasil ditambahkan.');
     }
 
-    // UPDATE in Index is mostly for the Representative Item, but usually we don't edit "Product" there if we have distinct items.
-    // We can allow renaming ALL items of that name? That's dangerous.
-    // Let's assume Update on Index updates the SPECIFIC item clicked (the Max ID one), 
-    // BUT user should probably use Detail Sheet to edit specific items.
-    // For now, let's keep basic update for single item reference.
     public function update(Request $request, Sarpras $sarpras)
     {
-        $request->validate([
+        $validated = $request->validate([
             'kode' => 'required|string|unique:sarpras,kode,' . $sarpras->id,
             'nama' => 'required|string|max:255',
-            'kategori' => 'required|string|max:255',
-            'lokasi_id' => 'required|exists:lokasi,id',
-            'jumlah_stok' => 'nullable|integer|min:1',
-            'kondisi_saat_ini' => 'required|string',
-            'status' => 'required|in:tersedia,dipinjam,maintenance',
-            'catatan' => 'nullable|string',
+            'category_id' => 'nullable|exists:categories,id',
+            'merk_tipe' => 'nullable|string|max:255',
+            'spesifikasi' => 'nullable|string',
+            'keterangan' => 'required|in:asset,consumable',
+            'frekuensi_maintenance' => 'nullable|integer|min:0',
             'image' => 'nullable|image|max:2048',
+            'tambah_stok' => 'nullable|integer|min:0',
+            'lokasi_id' => 'nullable|exists:lokasi,id', // For new tokens
+            'kondisi_saat_ini' => 'nullable|string',
+            'status' => 'nullable|string',
         ]);
 
-        DB::transaction(function () use ($request, $sarpras) {
-            $data = $request->all();
-
-            if ($request->hasFile('image')) {
-                if ($sarpras->image) {
-                    Storage::disk('public')->delete($sarpras->image);
-                }
-                $data['image'] = $request->file('image')->store('sarpras/images', 'public');
+        if ($request->hasFile('image')) {
+            $storageService = new MinioStorageService();
+            if ($sarpras->image) {
+                $storageService->deleteImage($sarpras->image);
             }
+            $category = \App\Models\Category::find($validated['category_id']);
+            $validated['image'] = $storageService->uploadSarprasImage($request->file('image'), $category?->nama_kategori);
+        }
 
-            if (!isset($data['jumlah_stok']) && !$sarpras->jumlah_stok) {
-                $data['jumlah_stok'] = 1;
-            }
+        $sarpras->update($validated);
 
-            $sarpras->update($data);
+        if (!empty($request->tambah_stok) && $request->tambah_stok > 0 && !empty($request->lokasi_id)) {
+            $this->generateUnits($sarpras, $request->tambah_stok, [
+                'lokasi_id' => $request->lokasi_id,
+                'kondisi' => strtolower($request->kondisi_saat_ini ?? 'baik'),
+                'status' => $request->status ?? 'tersedia',
+                'tanggal_perolehan' => now(),
+            ]);
+        }
 
-            $this->logActivity('Updated sarpras item: ' . $sarpras->kode);
-        });
-
-        return redirect()->back()->with('success', 'Data sarpras berhasil diperbarui.');
+        return redirect()->back()->with('success', 'Master barang berhasil diperbarui.');
     }
 
     public function destroy(Sarpras $sarpras)
     {
-        // Deleting from index -> Delete ALL items with this Name?
-        // Or delete just this one?
-        // "Hapus" usually implies deleting the product.
-        // Let's delete ALL items with same name.
-        $count = Sarpras::where('nama', $sarpras->nama)->delete();
+        if ($sarpras->units()->count() > 0) {
+            return back()->withErrors(['message' => 'Tidak dapat menghapus item master karena masih ada unit inventaris yang terdaftar.']);
+        }
 
-        $this->logActivity('Deleted product group: ' . $sarpras->nama . " ($count items)");
+        $sarpras->delete();
 
-        return redirect()->back()->with('success', 'Semua item sarpras berhasil dihapus.');
+        return redirect()->back()->with('success', 'Master barang berhasil dihapus.');
+    }
+
+    // --- UNIT MANAGEMENT ---
+
+    public function getItems(Request $request, Sarpras $sarpras)
+    {
+        $query = \App\Models\SarprasUnit::with('lokasi')->where('sarpras_id', $sarpras->id);
+
+        if ($request->status === 'deleted') {
+            $query->onlyTrashed();
+        }
+
+        return response()->json([
+            'items' => $query->orderBy('kode_inventaris')->get()
+        ]);
+    }
+
+    public function storeItem(Request $request, Sarpras $sarpras)
+    {
+        $validated = $request->validate([
+            'kode_inventaris' => 'required|string|unique:sarpras_units,kode_inventaris',
+            'lokasi_id' => 'required|exists:lokasi,id',
+            'kondisi' => 'required|in:baik,rusak_ringan,rusak_berat',
+            'status' => 'required|in:available,on_loan,maintenance,inactive',
+            'tanggal_perolehan' => 'nullable|date',
+            'sumber_dana' => 'nullable|string',
+            'harga_perolehan' => 'nullable|numeric',
+            'catatan' => 'nullable|string',
+        ]);
+
+        $validated['sarpras_id'] = $sarpras->id;
+
+        \App\Models\SarprasUnit::create($validated);
+
+        return back()->with('success', 'Unit inventaris berhasil ditambahkan.');
+    }
+
+    /**
+     * Algorithm to generate the next sequential unique code for a new physical unit.
+     * Format: {KODE_SARPRAS}-{SEQUENCE_NUMBER} (e.g., LAP-001)
+     */
+    public function getNextItemCode(Sarpras $sarpras)
+    {
+        // 1. Find the latest existing unit to determine the starting sequence
+        $latestUnit = \App\Models\SarprasUnit::where('sarpras_id', $sarpras->id)
+            ->where('kode_inventaris', 'like', $sarpras->kode . '-%')
+            ->orderByRaw('LENGTH(kode_inventaris) DESC')
+            ->orderBy('kode_inventaris', 'desc')
+            ->first();
+
+        if (!$latestUnit) {
+            $nextCode = $sarpras->kode . '-001';
+        } else {
+            // 2. Extract the numeric suffix and increment it
+            // Handles variable formats safely by exploding by '-' and taking the last segment
+            $parts = explode('-', $latestUnit->kode_inventaris);
+            $lastPart = end($parts);
+
+            if (is_numeric($lastPart)) {
+                $nextNumber = intval($lastPart) + 1;
+                $nextCode = $sarpras->kode . '-' . str_pad($nextNumber, 3, '0', STR_PAD_LEFT);
+            } else {
+                // Fallback if existing codes don't match the expected numeric format
+                $nextCode = $sarpras->kode . '-' . str_pad($sarpras->units()->count() + 1, 3, '0', STR_PAD_LEFT);
+            }
+        }
+
+        // 3. Collision avoidance loop
+        // Ensure absolute uniqueness just in case a record was manually deleted or modified.
+        while (\App\Models\SarprasUnit::where('kode_inventaris', $nextCode)->exists()) {
+            $parts = explode('-', $nextCode);
+            $lastPart = end($parts);
+            if (is_numeric($lastPart)) {
+                $nextNumber = intval($lastPart) + 1;
+                array_pop($parts);
+                $nextCode = implode('-', $parts) . '-' . str_pad($nextNumber, 3, '0', STR_PAD_LEFT);
+            } else {
+                $nextCode = $nextCode . '-1'; // Code 911 fallback
+            }
+        }
+
+        return response()->json(['next_code' => $nextCode]);
+    }
+
+    public function bulkStoreItems(Request $request, Sarpras $sarpras)
+    {
+        $validated = $request->validate([
+            'prefix' => 'required|string|max:50',
+            'start_number' => 'required|integer|min:1',
+            'quantity' => 'required|integer|min:1|max:100',
+            'lokasi_id' => 'required|exists:lokasi,id',
+            'kondisi' => 'required|in:baik,rusak_ringan,rusak_berat',
+            'status' => 'required|in:available,on_loan,maintenance,inactive',
+            'tanggal_perolehan' => 'nullable|date',
+        ]);
+
+        DB::transaction(function () use ($validated, $sarpras) {
+            for ($i = 0; $i < $validated['quantity']; $i++) {
+                $number = $validated['start_number'] + $i;
+                $code = $validated['prefix'] . str_pad($number, 3, '0', STR_PAD_LEFT);
+
+                // Auto-retry if code exists? For simplicity, we fail if validation fails during creation
+                \App\Models\SarprasUnit::create([
+                    'sarpras_id' => $sarpras->id,
+                    'kode_inventaris' => $code,
+                    'lokasi_id' => $validated['lokasi_id'],
+                    'kondisi' => $validated['kondisi'],
+                    'status' => $validated['status'],
+                    'tanggal_perolehan' => $validated['tanggal_perolehan'],
+                ]);
+            }
+        });
+
+        return back()->with('success', $validated['quantity'] . ' unit inventaris berhasil ditambahkan secara massal.');
+    }
+
+    public function updateItem(Request $request, $itemId)
+    {
+        $unit = \App\Models\SarprasUnit::withTrashed()->findOrFail($itemId);
+
+        $validated = $request->validate([
+            'kode_inventaris' => 'required|string|unique:sarpras_units,kode_inventaris,' . $unit->id,
+            'lokasi_id' => 'required|exists:lokasi,id',
+            'kondisi' => 'required|in:baik,rusak_ringan,rusak_berat',
+            'status' => 'required|in:available,on_loan,maintenance,inactive',
+            'tanggal_perolehan' => 'nullable|date',
+            'sumber_dana' => 'nullable|string',
+            'harga_perolehan' => 'nullable|numeric',
+            'catatan' => 'nullable|string',
+        ]);
+
+        $unit->update($validated);
+
+        return back()->with('success', 'Unit inventaris berhasil diperbarui.');
+    }
+
+    public function destroyItem($itemId)
+    {
+        $unit = \App\Models\SarprasUnit::findOrFail($itemId);
+        $unit->delete();
+
+        return back()->with('success', 'Unit inventaris berhasil dihapus.');
+    }
+
+    public function restoreItem($itemId)
+    {
+        $unit = \App\Models\SarprasUnit::withTrashed()->findOrFail($itemId);
+        $unit->restore();
+
+        return back()->with('success', 'Unit inventaris berhasil dipulihkan.');
+    }
+
+    public function generateUnitQR($itemId)
+    {
+        $unit = \App\Models\SarprasUnit::with('sarpras')->findOrFail($itemId);
+
+        // Uses token system from QrCode model for consistency
+        $qrRecord = \App\Models\QrCode::where('reference_type', 'sarpras_unit')
+            ->where('reference_id', $unit->id)
+            ->where('is_active', true)
+            ->first();
+
+        if (!$qrRecord) {
+            $qrRecord = \App\Models\QrCode::create([
+                'reference_type' => 'sarpras_unit',
+                'reference_id' => $unit->id,
+                'qr_type' => 'static',
+                'token' => Str::random(32),
+                'is_active' => true,
+            ]);
+        }
+
+        return Inertia::render('admin/sarpras/unit-qr', [
+            'unit' => $unit,
+            'token' => $qrRecord->token,
+        ]);
+    }
+
+    // --- BULK ITEM OPERATIONS ---
+
+    public function bulkDeleteItems(Request $request)
+    {
+        $request->validate([
+            'unit_ids' => 'required|array',
+            'unit_ids.*' => 'exists:sarpras_units,id',
+        ]);
+
+        $count = count($request->unit_ids);
+        \App\Models\SarprasUnit::whereIn('id', $request->unit_ids)->delete();
+
+        return back()->with('success', "$count unit berhasil dihapus.");
+    }
+
+    public function bulkUpdateItems(Request $request)
+    {
+        $request->validate([
+            'unit_ids' => 'required|array',
+            'unit_ids.*' => 'exists:sarpras_units,id',
+            'action' => 'required|in:condition,status,location',
+            'value' => 'required',
+        ]);
+
+        $field = match ($request->action) {
+            'condition' => 'kondisi',
+            'status' => 'status',
+            'location' => 'lokasi_id',
+        };
+
+        $value = $request->value;
+        // dd($request->all(), $field, $value);
+
+        // Validation for specific fields
+        if ($request->action === 'condition' && !in_array($value, ['baik', 'rusak_ringan', 'rusak_berat'])) {
+            return back()->withErrors(['value' => 'Invalid condition value']);
+        }
+        if ($request->action === 'status' && !in_array($value, ['available', 'on_loan', 'maintenance', 'inactive'])) {
+            return back()->withErrors(['value' => 'Invalid status value']);
+        }
+
+        \App\Models\SarprasUnit::whereIn('id', $request->unit_ids)->update([
+            $field => $value
+        ]);
+
+        return back()->with('success', "Unit berhasil diperbarui.");
+    }
+
+    /**
+     * Core logic for automatically generating multiple physical units (SarprasUnit)
+     * when a new master item is created or stock is added.
+     * 
+     * @param Sarpras $sarpras The master item model
+     * @param int $quantity How many units to create
+     * @param array $attributes Default attributes (location, condition, status)
+     */
+    private function generateUnits(Sarpras $sarpras, int $quantity, array $attributes)
+    {
+        // Find the latest unit to determine the starting sequence number
+        $latestUnit = \App\Models\SarprasUnit::where('sarpras_id', $sarpras->id)
+            ->where('kode_inventaris', 'like', $sarpras->kode . '-%')
+            ->orderByRaw('LENGTH(kode_inventaris) DESC')
+            ->orderBy('kode_inventaris', 'desc')
+            ->first();
+
+        $startNumber = 1;
+
+        if ($latestUnit) {
+            $parts = explode('-', $latestUnit->kode_inventaris);
+            $lastPart = end($parts);
+            if (is_numeric($lastPart)) {
+                $startNumber = intval($lastPart) + 1;
+            } else {
+                // Fallback if odd format
+                $startNumber = $sarpras->units()->count() + 1;
+            }
+        }
+
+        // Wrap in transaction to ensure either all units are created or none
+        DB::transaction(function () use ($sarpras, $quantity, $attributes, $startNumber) {
+            for ($i = 0; $i < $quantity; $i++) {
+                // Generate sequential unique inventory code
+                $currentNumber = $startNumber + $i;
+                $code = $sarpras->kode . '-' . str_pad($currentNumber, 3, '0', STR_PAD_LEFT);
+
+                // Auto-calculate the next scheduled maintenance date if a frequency is set
+                $nextMaintenance = null;
+                if ($sarpras->frekuensi_maintenance > 0) {
+                    $nextMaintenance = now()->addDays($sarpras->frekuensi_maintenance);
+                }
+
+                \App\Models\SarprasUnit::create([
+                    'sarpras_id' => $sarpras->id,
+                    'kode_inventaris' => $code,
+                    'lokasi_id' => $attributes['lokasi_id'],
+                    'kondisi' => $attributes['kondisi'],
+                    'status' => $attributes['status'] === 'tersedia' ? 'available' : ($attributes['status'] === 'dipinjam' ? 'on_loan' : 'maintenance'),
+                    'tanggal_perolehan' => $attributes['tanggal_perolehan'],
+                    'tanggal_maintenance' => $nextMaintenance,
+                ]);
+            }
+        });
     }
 
     private function logActivity($description)
@@ -190,105 +457,5 @@ class SarprasController extends Controller
             'timestamp' => now(),
         ]);
     }
-
-    // --- ITEM MANAGEMENT (Refactored for Single Table) ---
-
-    // Get all items sharing the same NAME as the reference item
-    public function getItems(Request $request, Sarpras $sarpras)
-    {
-        $query = Sarpras::where('nama', $sarpras->nama);
-
-        if ($request->status === 'deleted') {
-            $query->onlyTrashed();
-        }
-
-        return response()->json([
-            // Return mapped to match frontend expectation (id, kode_inventaris -> kode, kondisi -> kondisi_saat_ini)
-            // Or easier: update frontend to use DB columns. Let's update frontend.
-            'items' => $query->orderBy('created_at', 'desc')->get()
-        ]);
-    }
-
-    public function storeItem(Request $request, Sarpras $sarpras)
-    {
-        // Create NEW item in Sarpras table, copying 'Product' attributes from grouping key
-        $request->validate([
-            'kode_inventaris' => 'required|string|unique:sarpras,kode', // Frontend sends 'kode_inventaris', map to 'kode'
-            'kondisi' => 'required|in:Baik,Cacat,Rusak', // Frontend sends 'kondisi', map to 'kondisi_saat_ini'
-            'tanggal_maintenance' => 'nullable|date',
-            'image' => 'nullable|image|max:2048'
-        ]);
-
-        $data = [
-            'nama' => $sarpras->nama,
-            'kategori' => $sarpras->kategori,
-            'lokasi_id' => $sarpras->lokasi_id,
-            'status' => 'tersedia', // Default
-            'jumlah_stok' => 1,
-            'kode' => $request->kode_inventaris,
-            'kondisi_saat_ini' => $request->kondisi,
-            'tanggal_maintenance' => $request->tanggal_maintenance,
-        ];
-
-        if ($request->hasFile('image')) {
-            $data['image'] = $request->file('image')->store('sarpras/images', 'public');
-        }
-
-        Sarpras::create($data);
-
-        $this->logActivity('Added item to product group: ' . $sarpras->nama);
-
-        return back()->with('success', 'Item berhasil ditambahkan.');
-    }
-
-    public function updateItem(Request $request, $itemId)
-    {
-        $item = Sarpras::withTrashed()->findOrFail($itemId);
-
-        $request->validate([
-            'kode_inventaris' => 'required|string|unique:sarpras,kode,' . $item->id,
-            'kondisi' => 'required|in:Baik,Cacat,Rusak',
-            'tanggal_maintenance' => 'nullable|date',
-            'image' => 'nullable|image|max:2048'
-        ]);
-
-        $data = [
-            'kode' => $request->kode_inventaris,
-            'kondisi_saat_ini' => $request->kondisi,
-            'tanggal_maintenance' => $request->tanggal_maintenance,
-        ];
-
-        if ($request->hasFile('image')) {
-            if ($item->image) {
-                Storage::disk('public')->delete($item->image);
-            }
-            $data['image'] = $request->file('image')->store('sarpras/images', 'public');
-        }
-
-        $item->update($data);
-
-        $this->logActivity('Updated item code: ' . $item->kode);
-
-        return back()->with('success', 'Item berhasil diperbarui.');
-    }
-
-    public function destroyItem($itemId)
-    {
-        $item = Sarpras::findOrFail($itemId);
-        $item->delete();
-
-        $this->logActivity('Deleted item: ' . $item->kode);
-
-        return back()->with('success', 'Item berhasil dihapus.');
-    }
-
-    public function restoreItem($itemId)
-    {
-        $item = Sarpras::withTrashed()->findOrFail($itemId);
-        $item->restore();
-
-        $this->logActivity('Restored item: ' . $item->kode);
-
-        return back()->with('success', 'Item berhasil dipulihkan.');
-    }
 }
+
