@@ -33,7 +33,7 @@ import {
     TableRow,
 } from "@/components/ui/table";
 import { StatusBadge } from "@/components/status-badge";
-import { Download, FileText } from "lucide-react";
+import { Download, FileText, FileSpreadsheet } from "lucide-react";
 import { format } from "date-fns";
 import { type BreadcrumbItem } from "@/types";
 
@@ -45,7 +45,7 @@ interface Props {
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/dashboard' },
-    { title: 'Laporan', href: '/laporan/peminjaman' },
+    { title: 'Laporan', href: '/admin/laporan/peminjaman' },
 ];
 
 export default function LaporanIndex({ stats, data }: Props) {
@@ -66,19 +66,6 @@ export default function LaporanIndex({ stats, data }: Props) {
         });
     };
 
-    const exportPDF = () => {
-        window.open(
-            route("laporan.export-pdf", {
-                type: activeTab,
-                start_date: startDate,
-                end_date: endDate,
-                status: statusFilter,
-                kategori: kategoriFilter,
-            }),
-            "_blank"
-        );
-    };
-
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Laporan" />
@@ -92,10 +79,40 @@ export default function LaporanIndex({ stats, data }: Props) {
                             Laporan dan analitik sistem peminjaman sarpras
                         </p>
                     </div>
-                    <Button onClick={exportPDF}>
-                        <Download className="h-4 w-4 mr-2" />
-                        Export PDF
-                    </Button>
+                    <div className="flex gap-2">
+                        <Button asChild variant="outline">
+                            <a
+                                href={route("laporan.export-pdf", {
+                                    type: activeTab,
+                                    start_date: startDate,
+                                    end_date: endDate,
+                                    status: statusFilter,
+                                    kategori: kategoriFilter,
+                                })}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                <Download className="h-4 w-4 mr-2" />
+                                Export PDF
+                            </a>
+                        </Button>
+                        <Button asChild>
+                            <a
+                                href={route("laporan.export-excel", {
+                                    type: activeTab,
+                                    start_date: startDate,
+                                    end_date: endDate,
+                                    status: statusFilter,
+                                    kategori: kategoriFilter,
+                                })}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                <FileSpreadsheet className="h-4 w-4 mr-2" />
+                                Export Excel
+                            </a>
+                        </Button>
+                    </div>
                 </div>
 
                 {/* Filter Panel */}

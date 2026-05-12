@@ -17,14 +17,25 @@ class ActivityLog extends Model
         'aksi',
         'deskripsi',
         'timestamp',
+        'subject_type',
+        'subject_id',
+        'properties',
+        'ip_address',
+        'user_agent',
     ];
 
     protected $casts = [
         'timestamp' => 'datetime',
+        'properties' => 'array',
     ];
 
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function subject()
+    {
+        return $this->morphTo();
     }
 }

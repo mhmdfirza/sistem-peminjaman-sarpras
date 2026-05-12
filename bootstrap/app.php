@@ -14,7 +14,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+        // Don't encrypt UI preference cookies only
+        $middleware->encryptCookies(except: [
+            'appearance',
+            'sidebar_state',
+        ]);
 
         // Configure CSRF token validation
         // CSRF is now properly configured in frontend (app.tsx + app.blade.php)
@@ -26,10 +30,12 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleAppearance::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
+            \App\Http\Middleware\DebugSession::class, // Temporary debugging
         ]);
 
         $middleware->alias([
             'role' => \App\Http\Middleware\RoleMiddleware::class,
+            'confirmed' => \App\Http\Middleware\EnsureActionConfirmed::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

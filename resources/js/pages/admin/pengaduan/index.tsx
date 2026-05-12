@@ -253,7 +253,7 @@ export default function PengaduanManage({ pengaduan, filters }: Props) {
                                             {format(new Date(item.created_at), "dd/MM/yyyy")}
                                         </TableCell>
                                         <TableCell>
-                                            <StatusBadge status={item.status} type="pengaduan" />
+                                            <StatusBadge status={item.status || "baru"} type="pengaduan" />
                                         </TableCell>
                                         <TableCell>
                                             {item.petugas ? item.petugas.name : "-"}

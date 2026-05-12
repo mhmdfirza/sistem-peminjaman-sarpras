@@ -4,44 +4,85 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Peminjaman extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
+    // use \App\Traits\LogActivity;
 
     protected $table = 'peminjaman';
 
     protected $fillable = [
+        'kode_peminjaman',
         'user_id',
+        'petugas_id',
         'sarpras_id',
         'lokasi_asal_id',
-        'kode_peminjaman',
         'jumlah',
-        'tujuan_peminjaman',
+        'keperluan',
         'tgl_pinjam',
-        'tgl_kembali_rencana',
-        'tgl_kembali_actual',
+        'tgl_kembali',
         'status',
-        'petugas_id',
+        'catatan',
         'alasan_ditolak',
     ];
 
+    protected $appends = ['tujuan_peminjaman', 'return_qr_code_data', 'tgl_kembali_rencana'];
+
+
     // Status constants
-    const STATUS_MENUNGGU = 'menunggu';
+    const STATUS_PENDING = 'pending';
+    const STATUS_APPROVED = 'disetujui';
+    const STATUS_REJECTED = 'ditolak';
+    const STATUS_ON_LOAN = 'sedang_dipinjam';
+    const STATUS_RETURNED = 'selesai';
+    const STATUS_LATE = 'terlambat';
+
+    // Legacy/Alias support for system-wide compatibility
+    const STATUS_WAITING = 'pending';
+    const STATUS_MENUNGGU = 'pending';
+    const STATUS_APPROVED_ALIAS = 'disetujui';
+    const STATUS_WAITING_FOR_PICK = 'disetujui';
     const STATUS_DISETUJUI = 'disetujui';
     const STATUS_DITOLAK = 'ditolak';
-    const STATUS_DIPINJAM = 'dipinjam';
-    const STATUS_DIKEMBALIKAN = 'dikembalikan';
+    const STATUS_DIPINJAM = 'sedang_dipinjam';
+    const STATUS_MUST_RETURN = 'terlambat';
+    const STATUS_COMPLETED = 'selesai';
+    const STATUS_NOT_COMPLETED = 'selesai';
+    const STATUS_DIKEMBALIKAN = 'selesai';
+    const STATUS_PARTIAL_RETURN = 'dikembalikan_sebagian';
 
     protected $casts = [
-        'tgl_pinjam' => 'datetime',
-        'tgl_kembali_rencana' => 'datetime',
-        'tgl_kembali_actual' => 'datetime',
+        'tgl_pinjam' => 'date',
+        'tgl_kembali' => 'date',
     ];
+
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::creating(function ($peminjaman) {
+            if (empty($peminjaman->kode_peminjaman)) {
+                $peminjaman->kode_peminjaman = self::generateKodePeminjaman();
+            }
+        });
+    }
+
 
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function petugas()
+    {
+        return $this->belongsTo(User::class, 'petugas_id');
+    }
+
+    public function checklists()
+    {
+        return $this->hasMany(ChecklistKondisi::class, 'peminjaman_id');
     }
 
     public function sarpras()
@@ -54,47 +95,97 @@ class Peminjaman extends Model
         return $this->belongsTo(Lokasi::class, 'lokasi_asal_id');
     }
 
-    public function pengembalian()
+    public function units()
     {
-        return $this->hasOne(Pengembalian::class);
+        return $this->hasMany(PeminjamanUnit::class, 'peminjaman_id');
     }
 
-    public function petugas()
+    public function details()
     {
-        return $this->belongsTo(User::class, 'petugas_id');
+        return $this->hasMany(DetailPeminjaman::class, 'peminjaman_id');
     }
 
-    // Scopes
-    public function scopeMenunggu($query)
+    public function sarprasUnits()
     {
-        return $query->where('status', self::STATUS_MENUNGGU);
+        return $this->hasManyThrough(SarprasUnit::class, PeminjamanUnit::class, 'peminjaman_id', 'id', 'id', 'sarpras_unit_id');
     }
 
-    public function scopeAktif($query)
-    {
-        return $query->whereIn('status', [self::STATUS_DISETUJUI, self::STATUS_DIPINJAM]);
-    }
-
-    public function scopeByUser($query, $userId)
-    {
-        return $query->where('user_id', $userId);
-    }
-
-    // Helper methods
     public static function generateKodePeminjaman()
     {
-        $date = now()->format('Ymd');
-        $lastCode = self::where('kode_peminjaman', 'like', "PJM-{$date}-%")
+        $prefix = 'PJM-' . date('Ymd');
+        $lastEntry = self::where('kode_peminjaman', 'like', $prefix . '%')
             ->orderBy('kode_peminjaman', 'desc')
             ->first();
 
-        if ($lastCode) {
-            $lastNumber = (int) substr($lastCode->kode_peminjaman, -4);
-            $newNumber = str_pad($lastNumber + 1, 4, '0', STR_PAD_LEFT);
-        } else {
-            $newNumber = '0001';
+        if (!$lastEntry) {
+            return $prefix . '0001';
         }
 
-        return "PJM-{$date}-{$newNumber}";
+        $lastNumber = intval(substr($lastEntry->kode_peminjaman, -4));
+        $nextNumber = str_pad($lastNumber + 1, 4, '0', STR_PAD_LEFT);
+
+        return $prefix . $nextNumber;
+    }
+
+    public function pickupQrCode()
+    {
+        return $this->morphOne(QrCode::class, 'reference', 'reference_type', 'reference_id')
+            ->where('qr_type', 'pickup')
+            ->latest();
+    }
+
+    public function returnQrCode()
+    {
+        return $this->morphOne(QrCode::class, 'reference', 'reference_type', 'reference_id')
+            ->where('qr_type', 'return')
+            ->latestOfMany(); // Use latestOfMany for better performance/correctness with one-to-one
+    }
+
+    /**
+     * Accessor to ensure Return QR exists for active loans
+     * Usage: $peminjaman->return_qr_code_auto
+     */
+    public function getReturnQrCodeDataAttribute()
+    {
+        // Try to get from relationship (eager loaded or not)
+        $qr = $this->returnQrCode;
+
+        // If missing and status matches, generate it
+        if (!$qr && in_array($this->status, ['sedang_dipinjam', 'terlambat', 'dikembalikan_sebagian', 'selesai'])) {
+            // Avoid N+1 or side effects during simple reads if possible, but user demands it "just works"
+            $qr = QrCode::create([
+                'reference_type' => 'peminjaman',
+                'reference_id' => $this->id,
+                'qr_type' => 'return',
+                'token' => \Illuminate\Support\Str::random(32),
+                'is_active' => true,
+            ]);
+            $this->setRelation('returnQrCode', $qr); // Update loaded relation
+        }
+
+        return $qr;
+    }
+
+    public function getStatusLabelAttribute(): string
+    {
+        return match ($this->status) {
+            'pending' => 'Menunggu Persetujuan',
+            'disetujui' => 'Disetujui',
+            'ditolak' => 'Ditolak',
+            'sedang_dipinjam' => 'Sedang Dipinjam',
+            'selesai' => 'Selesai',
+            'terlambat' => 'Terlambat',
+            default => ucfirst($this->status),
+        };
+    }
+
+    public function getTujuanPeminjamanAttribute(): ?string
+    {
+        return $this->keperluan;
+    }
+
+    public function getTglKembaliRencanaAttribute(): ?string
+    {
+        return $this->tgl_kembali ? $this->tgl_kembali->format('Y-m-d') : null;
     }
 }

@@ -11,10 +11,11 @@ import AppLayout from '@/layouts/app-layout';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import CategoryModal from './components/category-modal';
 import { DataTable } from '@/components/data-table';
+import { useConfirmation } from '@/context/confirmation-context';
 
 interface Category {
     id: number;
-    nama: string;
+    nama_kategori: string;
     deskripsi: string | null;
     sarpras_count: number;
     created_at: string;
@@ -37,6 +38,7 @@ interface Props extends SharedData {
 
 export default function CategoriesIndex({ categories, filters }: Props) {
     const { toast } = useToast();
+    const { confirm } = useConfirmation();
     const [search, setSearch] = useState(filters.search || '');
 
     // Modal State
@@ -47,7 +49,7 @@ export default function CategoriesIndex({ categories, filters }: Props) {
 
     useEffect(() => {
         if (debouncedSearch !== filters.search) {
-            router.get('/categories', { ...filters, search: debouncedSearch }, { preserveState: true, replace: true });
+            router.get('/admin/categories', { ...filters, search: debouncedSearch }, { preserveState: true, replace: true });
         }
     }, [debouncedSearch]);
 
@@ -55,20 +57,38 @@ export default function CategoriesIndex({ categories, filters }: Props) {
         setSearch(term);
     };
 
-    const handleDelete = (category: Category) => {
+    const handleDelete = async (category: Category) => {
         if (category.sarpras_count > 0) {
             toast({
-                title: "Cannot Delete",
-                description: "Cannot delete category with associated items.",
+                title: "Tidak Dapat Menghapus",
+                description: `Kategori ini masih memiliki ${category.sarpras_count} barang sarpras. Hapus atau pindahkan barang terlebih dahulu.`,
                 variant: "destructive"
             });
             return;
         }
 
-        if (confirm(`Are you sure you want to delete category ${category.nama}?`)) {
-            router.delete(`/categories/${category.id}`, {
+        const confirmed = await confirm({
+            title: 'Hapus Kategori',
+            description: `Apakah Anda yakin ingin menghapus kategori "${category.nama_kategori}"?`,
+            confirmText: 'Ya, Hapus',
+            variant: 'destructive',
+        });
+
+        if (confirmed) {
+            router.delete(`/admin/categories/${category.id}`, {
+                data: { confirmed: true },
                 onSuccess: () => {
-                    toast({ title: "Deleted", description: "Category deleted successfully." });
+                    toast({
+                        title: "Berhasil",
+                        description: "Kategori berhasil dihapus."
+                    });
+                },
+                onError: () => {
+                    toast({
+                        title: "Gagal",
+                        description: "Gagal menghapus kategori.",
+                        variant: "destructive"
+                    });
                 }
             });
         }
@@ -87,7 +107,7 @@ export default function CategoriesIndex({ categories, filters }: Props) {
     const breadcrumbs = [
         { title: 'Dashboard', href: '/dashboard' },
         { title: 'Manajemen Sarpras', href: '/sarpras' },
-        { title: 'Kategori', href: '/categories' },
+        { title: 'Kategori', href: '/admin/categories' },
     ];
 
     return (
@@ -107,7 +127,7 @@ export default function CategoriesIndex({ categories, filters }: Props) {
                 <Tabs defaultValue="categories" className="w-full">
                     <TabsList>
                         <TabsTrigger value="items" onClick={() => router.get('/sarpras')}>Data Sarpras</TabsTrigger>
-                        <TabsTrigger value="locations" onClick={() => router.get('/locations')}>Lokasi Sarpras</TabsTrigger>
+                        <TabsTrigger value="locations" onClick={() => router.get('/admin/locations')}>Lokasi Sarpras</TabsTrigger>
                         <TabsTrigger value="categories" className="data-[state=active]:bg-slate-100">Kategori Sarpras</TabsTrigger>
                     </TabsList>
                 </Tabs>
@@ -134,7 +154,7 @@ export default function CategoriesIndex({ categories, filters }: Props) {
                             columns={[
                                 {
                                     header: 'Nama Kategori',
-                                    accessor: 'nama',
+                                    accessor: 'nama_kategori',
                                     className: 'font-medium',
                                 },
                                 {
@@ -150,11 +170,14 @@ export default function CategoriesIndex({ categories, filters }: Props) {
                                     onClick: openEditModal,
                                 },
                                 {
-                                    label: 'Hapus',
+                                    label: (row: Category) =>
+                                        row.sarpras_count > 0
+                                            ? `Hapus (${row.sarpras_count} barang)`
+                                            : 'Hapus',
                                     icon: <Trash2 className="mr-2 h-4 w-4" />,
                                     onClick: handleDelete,
                                     disabled: (row) => row.sarpras_count > 0,
-                                    className: 'text-red-600 focus:text-red-600',
+                                    className: 'text-red-600 focus:text-red-600 hover:text-red-700',
                                     separator: true,
                                 },
                             ]}

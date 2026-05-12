@@ -9,7 +9,6 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { UserInfo } from '@/components/user-info';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
-import { logout } from '@/routes';
 import { edit } from '@/routes/profile';
 import { type User } from '@/types';
 
@@ -22,7 +21,25 @@ export function UserMenuContent({ user }: UserMenuContentProps) {
 
     const handleLogout = () => {
         cleanup();
-        router.flushAll();
+
+        // Use Inertia router for proper logout with CSRF token refresh
+        router.post('/logout', {}, {
+            preserveState: false,
+            preserveScroll: false,
+            onSuccess: () => {
+                // Force a full page reload to clear everything
+                window.location.href = '/login';
+            },
+            onError: (errors) => {
+                console.error('❌ Logout failed:', errors);
+                // If logout fails, still try to redirect
+                window.location.href = '/login';
+            },
+            onFinish: () => {
+                // Ensure Inertia cache is cleared
+                router.clearHistory();
+            }
+        });
     };
 
     return (
@@ -48,17 +65,14 @@ export function UserMenuContent({ user }: UserMenuContentProps) {
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
-                <Link
-                    className="block w-full cursor-pointer"
-                    href={logout()}
-                    method="post"
-                    as="button"
+                <button
+                    className="flex w-full cursor-pointer items-center px-2 py-1.5 text-sm"
                     onClick={handleLogout}
                     data-test="logout-button"
                 >
                     <LogOut className="mr-2" />
                     Log out
-                </Link>
+                </button>
             </DropdownMenuItem>
         </>
     );

@@ -1,0 +1,9 @@
+
+In AppServiceProvider.php line 29:
+                         
+  syntax error, unexpec  
+  ted identifier "Event  
+  ", expecting "functio  
+  n"                     
+                         
+

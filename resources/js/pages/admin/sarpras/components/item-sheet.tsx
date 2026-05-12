@@ -1,14 +1,15 @@
 import { Badge } from '@/components/ui/badge';
 import {
-    Sheet,
-    SheetContent,
-    SheetDescription,
-    SheetHeader,
-    SheetTitle,
-} from '@/components/ui/sheet';
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { PenTool } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 import SarprasItemManager from './sarpras-item-manager';
 
 interface ItemSheetProps {
@@ -21,22 +22,22 @@ export default function ItemSheet({ isOpen, onClose, item }: ItemSheetProps) {
     if (!item) return null;
 
     return (
-        <Sheet open={isOpen} onOpenChange={onClose}>
-            <SheetContent className="w-[600px] sm:w-[800px]">
-                <SheetHeader>
-                    <SheetTitle>Detail Sarpras</SheetTitle>
-                    <SheetDescription>
+        <Dialog open={isOpen} onOpenChange={onClose}>
+            <DialogContent className="max-w-[800px] h-[90vh] flex flex-col p-0 gap-0">
+                <DialogHeader className="p-6 pb-2">
+                    <DialogTitle>Detail Sarpras</DialogTitle>
+                    <DialogDescription>
                         Manajemen unit dan item untuk {item.nama}.
-                    </SheetDescription>
-                </SheetHeader>
+                    </DialogDescription>
+                </DialogHeader>
 
-                <ScrollArea className="h-[calc(100vh-100px)] pr-4">
-                    <div className="mt-6 space-y-6">
+                <ScrollArea className="flex-1 p-6 pt-2">
+                    <div className="space-y-6">
                         {/* Basic Info */}
                         <div className="grid grid-cols-2 gap-4 bg-slate-50 p-4 rounded-lg border">
                             <div className="col-span-2 flex items-center gap-4">
                                 {item.image ? (
-                                    <img src={`/storage/${item.image}`} alt={item.nama} className="h-16 w-16 object-cover rounded-md border" />
+                                    <img src={`/storage/${item.image}`} alt={item.nama} loading="lazy" className="h-16 w-16 object-cover rounded-md border" />
                                 ) : (
                                     <div className="h-16 w-16 bg-slate-200 rounded-md border flex items-center justify-center text-xs text-muted-foreground">No Img</div>
                                 )}
@@ -48,11 +49,17 @@ export default function ItemSheet({ isOpen, onClose, item }: ItemSheetProps) {
 
                             <div>
                                 <p className="text-xs text-muted-foreground">Kategori</p>
-                                <p className="text-sm font-medium">{item.kategori}</p>
+                                <p className="text-sm font-medium">{item.category?.nama_kategori || '-'}</p>
+                            </div>
+                            <div>
+                                <p className="text-xs text-muted-foreground">Jenis Barang</p>
+                                <Badge variant={item.keterangan === 'asset' ? 'default' : 'secondary'} className="mt-1">
+                                    {item.keterangan === 'asset' ? 'Asset' : 'Consumable'}
+                                </Badge>
                             </div>
                             <div>
                                 <p className="text-xs text-muted-foreground">Lokasi</p>
-                                <p className="text-sm font-medium">{item.lokasi?.nama}</p>
+                                <p className="text-sm font-medium">{item.lokasi?.nama_lokasi || '-'}</p>
                             </div>
                             <div>
                                 <p className="text-xs text-muted-foreground">Total Item</p>
@@ -68,6 +75,13 @@ export default function ItemSheet({ isOpen, onClose, item }: ItemSheetProps) {
                                     <p className="text-sm mt-1">{item.catatan}</p>
                                 </div>
                             )}
+                        </div>
+
+                        {/* QR Code Section */}
+                        <div className="flex flex-col items-center justify-center p-6 border rounded-lg bg-white shadow-sm">
+                            <QRCodeSVG value={item.kode} size={150} level="H" includeMargin={true} />
+                            <p className="mt-4 text-lg font-mono font-bold tracking-wider">{item.kode}</p>
+                            <p className="text-xs text-muted-foreground mt-1">Scan QR ini untuk identifikasi barang</p>
                         </div>
 
                         <Separator />
@@ -89,7 +103,7 @@ export default function ItemSheet({ isOpen, onClose, item }: ItemSheetProps) {
                         </div>
                     </div>
                 </ScrollArea>
-            </SheetContent>
-        </Sheet>
+            </DialogContent>
+        </Dialog>
     );
 }

@@ -11,6 +11,7 @@ import {
     Tooltip,
     XAxis,
     YAxis,
+    Label
 } from 'recharts';
 import type {
     ConditionDistribution,
@@ -70,7 +71,7 @@ export function ConditionPieChart({ data }: ConditionPieChartProps) {
                         ))}
                     </Pie>
                     <Tooltip
-                        formatter={(value: number) => [`${value} item`, 'Jumlah']}
+                        formatter={(value: any) => [`${value} item`, 'Jumlah']}
                         contentStyle={{
                             backgroundColor: 'rgba(255, 255, 255, 0.95)',
                             border: '1px solid #e2e8f0',
@@ -116,7 +117,7 @@ export function DamageByCategoryChart({ data }: DamageByCategoryChartProps) {
                         axisLine={false}
                     />
                     <Tooltip
-                        formatter={(value: number) => [`${value} item`, 'Rusak']}
+                        formatter={(value: any) => [`${value} item`, 'Rusak']}
                         contentStyle={{
                             backgroundColor: 'rgba(255, 255, 255, 0.95)',
                             border: '1px solid #e2e8f0',
@@ -155,7 +156,7 @@ export function MonthlyDamageTrendChart({ data }: MonthlyDamageTrendChartProps) 
                         axisLine={false}
                     />
                     <Tooltip
-                        formatter={(value: number) => [`${value} item`, 'Kerusakan']}
+                        formatter={(value: any) => [`${value} item`, 'Kerusakan']}
                         contentStyle={{
                             backgroundColor: 'rgba(255, 255, 255, 0.95)',
                             border: '1px solid #e2e8f0',
@@ -172,6 +173,97 @@ export function MonthlyDamageTrendChart({ data }: MonthlyDamageTrendChartProps) 
                         activeDot={{ r: 6 }}
                     />
                 </LineChart>
+            </ResponsiveContainer>
+        </div>
+    );
+}
+
+// Top 10 Damaged Assets Chart (Vertical Bar Chart)
+interface TopDamagedAssetsChartProps {
+    data: {
+        ranking: number;
+        nama_aset: string;
+        kategori: string;
+        jumlah_kerusakan: number;
+        kerusakan_terakhir: string;
+        status_saat_ini: string;
+    }[];
+}
+
+export function TopDamagedAssetsChart({ data }: TopDamagedAssetsChartProps) {
+    // Sort data explicitly just in case, though usually pre-sorted
+    const sortedData = [...data].sort((a, b) => b.jumlah_kerusakan - a.jumlah_kerusakan).slice(0, 10);
+
+    return (
+        <div className="h-[400px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                    layout="vertical"
+                    data={sortedData}
+                    margin={{ top: 5, right: 30, left: 40, bottom: 5 }}
+                >
+                    <XAxis type="number" hide />
+                    <YAxis
+                        dataKey="nama_aset"
+                        type="category"
+                        width={150}
+                        tick={{ fontSize: 11 }}
+                        interval={0}
+                    />
+                    <Tooltip
+                        cursor={{ fill: 'transparent' }}
+                        content={({ active, payload }) => {
+                            if (active && payload && payload.length) {
+                                const data = payload[0].payload;
+                                return (
+                                    <div className="rounded-lg border bg-white p-2 shadow-sm">
+                                        <div className="grid grid-cols-2 gap-2">
+                                            <div className="flex flex-col">
+                                                <span className="text-[0.70rem] uppercase text-muted-foreground">
+                                                    Aset
+                                                </span>
+                                                <span className="font-bold text-muted-foreground">
+                                                    {data.nama_aset}
+                                                </span>
+                                            </div>
+                                            <div className="flex flex-col">
+                                                <span className="text-[0.70rem] uppercase text-muted-foreground">
+                                                    Kategori
+                                                </span>
+                                                <span className="font-bold text-muted-foreground">
+                                                    {data.kategori}
+                                                </span>
+                                            </div>
+                                            <div className="flex flex-col">
+                                                <span className="text-[0.70rem] uppercase text-muted-foreground">
+                                                    Jumlah Kerusakan
+                                                </span>
+                                                <span className="font-bold text-red-600">
+                                                    {data.jumlah_kerusakan} kali
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                );
+                            }
+                            return null;
+                        }}
+                    />
+                    <Bar
+                        dataKey="jumlah_kerusakan"
+                        fill="#ef4444"
+                        radius={[0, 4, 4, 0]}
+                        barSize={20}
+                        background={{ fill: '#f1f5f9' }}
+                    >
+                        <Label
+                            position="right"
+                            fill="#64748b"
+                            fontSize={12}
+                            formatter={(value: any) => `${value}x`}
+                        />
+                    </Bar>
+                </BarChart>
             </ResponsiveContainer>
         </div>
     );

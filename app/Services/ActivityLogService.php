@@ -10,13 +10,15 @@ class ActivityLogService
     /**
      * Log an activity
      */
-    public static function log(int $userId, string $aksi, string $deskripsi): void
+    public static function log(?int $userId, string $aksi, string $deskripsi): void
     {
         ActivityLog::create([
             'user_id' => $userId,
             'aksi' => $aksi,
             'deskripsi' => $deskripsi,
             'timestamp' => now(),
+            'ip_address' => request()->ip(),
+            'user_agent' => request()->userAgent(),
         ]);
     }
 
@@ -110,7 +112,7 @@ class ActivityLogService
             Auth::id(),
             'Pengembalian',
             'Processed return for borrowing ' . $pengembalian->peminjaman->kode_peminjaman .
-            '. Condition: ' . $pengembalian->kondisi_alat
+            '. Total items: ' . $pengembalian->jumlah_kembali
         );
     }
 

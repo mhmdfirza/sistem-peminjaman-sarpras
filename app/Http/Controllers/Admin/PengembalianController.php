@@ -6,12 +6,16 @@ use App\Http\Controllers\Controller;
 use App\Models\Peminjaman;
 use App\Models\Pengembalian;
 use App\Services\ActivityLogService;
+use App\Services\MinioStorageService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
+
+use App\Models\ChecklistKondisi;
+use Illuminate\Support\Str;
 
 class PengembalianController extends Controller
 {
@@ -20,12 +24,13 @@ class PengembalianController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Pengembalian::with(['peminjaman.user', 'peminjaman.sarpras', 'petugas']);
-
-        // Filter by condition
-        if ($request->filled('kondisi')) {
-            $query->where('kondisi_alat', $request->kondisi);
-        }
+        $query = Pengembalian::with([
+            'peminjaman.user',
+            'peminjaman.sarpras',
+            'peminjaman.details', // For initial condition
+            'details', // For return details/checklist
+            'petugas',
+        ]);
 
         // Filter by date range
         if ($request->filled('start_date')) {
@@ -35,22 +40,11 @@ class PengembalianController extends Controller
             $query->whereDate('tgl_pengembalian', '<=', $request->end_date);
         }
 
-        // Search
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->whereHas('peminjaman', function ($q) use ($search) {
-                $q->where('kode_peminjaman', 'like', "%{$search}%")
-                    ->orWhereHas('sarpras', function ($q) use ($search) {
-                        $q->where('nama', 'like', "%{$search}%");
-                    });
-            });
-        }
-
         $pengembalian = $query->latest()->paginate(15);
 
         return Inertia::render('admin/pengembalian/index', [
             'pengembalian' => $pengembalian,
-            'filters' => $request->only(['kondisi', 'start_date', 'end_date', 'search']),
+            'filters' => $request->only(['start_date', 'end_date']),
         ]);
     }
 
@@ -59,10 +53,8 @@ class PengembalianController extends Controller
      */
     public function create()
     {
-        // Get active borrowings that haven't been returned
-        $activePeminjaman = Peminjaman::with(['user', 'sarpras'])
-            ->where('status', Peminjaman::STATUS_DIPINJAM)
-            ->doesntHave('pengembalian')
+        $activePeminjaman = Peminjaman::with(['user', 'sarpras', 'units.unit', 'details', 'lokasiAsal'])
+            ->whereIn('status', ['sedang_dipinjam', 'terlambat'])
             ->get();
 
         return Inertia::render('admin/pengembalian/create', [
@@ -77,97 +69,98 @@ class PengembalianController extends Controller
     {
         $request->validate([
             'peminjaman_id' => 'required|exists:peminjaman,id',
-            'kondisi_alat' => [
-                'required',
-                Rule::in([
-                    Pengembalian::KONDISI_BAIK,
-                    Pengembalian::KONDISI_RUSAK_RINGAN,
-                    Pengembalian::KONDISI_RUSAK_BERAT,
-                    Pengembalian::KONDISI_HILANG,
-                ])
-            ],
-            'deskripsi_kerusakan' => 'nullable|string|required_unless:kondisi_alat,' . Pengembalian::KONDISI_BAIK,
-            'foto' => 'nullable|image|max:5120', // 5MB max
+            'unit_conditions' => 'required|array',
+            'unit_conditions.*.unit_id' => 'required|exists:sarpras_units,id',
+            'unit_conditions.*.kondisi' => 'required|in:baik,rusak_ringan,rusak_berat,hilang',
         ]);
 
-        $peminjaman = Peminjaman::with('sarpras')->findOrFail($request->peminjaman_id);
+        $peminjaman = Peminjaman::with('units.unit')->findOrFail($request->peminjaman_id);
 
-        // Validation
-        if ($peminjaman->status !== Peminjaman::STATUS_DIPINJAM) {
-            return back()->withErrors([
-                'message' => 'Can only process return for items with status "dipinjam". Current status: ' . $peminjaman->status
-            ]);
+        if ($peminjaman->status === 'selesai' || $peminjaman->status === 'kembali') {
+            return back()->withErrors(['message' => 'Peminjaman ini sudah dikembalikan.']);
         }
 
-        if ($peminjaman->pengembalian) {
-            return back()->withErrors([
-                'message' => 'This borrowing has already been returned.'
-            ]);
+        if (now()->isWeekend()) {
+            return back()->withErrors(['message' => 'Pengembalian barang tidak dapat dilakukan pada hari Sabtu atau Minggu.']);
         }
 
         DB::transaction(function () use ($request, $peminjaman) {
-            // Handle photo upload
+            // Upload Return Photo
             $fotoPath = null;
             if ($request->hasFile('foto')) {
-                $fotoPath = $request->file('foto')->store('pengembalian', 'public');
+                $fotoPath = $request->file('foto')->store('peminjaman/return', 'public');
             }
 
-            // Create pengembalian record
+            // Create pengembalian header
             $pengembalian = Pengembalian::create([
                 'peminjaman_id' => $peminjaman->id,
                 'tgl_pengembalian' => now(),
-                'kondisi_awal' => $peminjaman->sarpras->kondisi_saat_ini,
-                'kondisi_alat' => $request->kondisi_alat,
-                'deskripsi_kerusakan' => $request->deskripsi_kerusakan,
-                'foto_url' => $fotoPath,
                 'petugas_id' => Auth::id(),
+                'jumlah_kembali' => $peminjaman->jumlah,
+                'foto_url' => $fotoPath,
+                'deskripsi_kerusakan' => $request->deskripsi_kerusakan ?? null, // General description
+                'kondisi_alat' => count($request->unit_conditions) > 0 ? $request->unit_conditions[0]['kondisi'] : 'baik', // Summary condition
             ]);
 
-            // Update peminjaman status
-            $peminjaman->update([
-                'status' => Peminjaman::STATUS_DIKEMBALIKAN,
-                'tgl_kembali_actual' => now(),
-            ]);
+            // Get initial pickup details for linking
+            $pickupDetail = $peminjaman->details()->first();
 
-            // Restore stock
-            $peminjaman->sarpras->increment('jumlah_stok', $peminjaman->jumlah);
+            // Update individual units
+            foreach ($request->unit_conditions as $cond) {
+                $unit = \App\Models\SarprasUnit::findOrFail($cond['unit_id']);
 
-            // Update sarpras condition if damaged
-            if ($request->kondisi_alat !== Pengembalian::KONDISI_BAIK) {
-                $peminjaman->sarpras->update([
-                    'kondisi_saat_ini' => $request->kondisi_alat,
-                    'catatan' => 'Rusak saat peminjaman ' . $peminjaman->kode_peminjaman .
-                        ': ' . $request->deskripsi_kerusakan,
+                $statusMap = [
+                    'baik' => 'available',
+                    'rusak_ringan' => 'maintenance',
+                    'rusak_berat' => 'broken', // Use broken for heavy damage
+                    'hilang' => 'lost',
+                ];
+
+                $newStatus = $statusMap[$cond['kondisi']] ?? 'available';
+
+                // Update condition history or just update unit
+                $unit->update([
+                    'kondisi' => $cond['kondisi'],
+                    'status' => $newStatus,
                 ]);
 
-                // For severely damaged or lost items, mark as unavailable
-                if (
-                    in_array($request->kondisi_alat, [
-                        Pengembalian::KONDISI_RUSAK_BERAT,
-                        Pengembalian::KONDISI_HILANG
-                    ])
-                ) {
-                    $peminjaman->sarpras->update(['status' => 'tidak_tersedia']);
-                }
+                // Update condition in peminjaman_units for record keeping
+                \App\Models\PeminjamanUnit::where('peminjaman_id', $peminjaman->id)
+                    ->where('sarpras_unit_id', $unit->id)
+                    ->update(['kondisi_kembali' => $cond['kondisi']]);
+
+                // Create DetailPengembalian record
+                \App\Models\DetailPengembalian::create([
+                    'pengembalian_id' => $pengembalian->id,
+                    'detail_peminjaman_id' => $pickupDetail ? $pickupDetail->id : null,
+                    'kondisi_akhir' => $cond['kondisi'],
+                    'status_perubahan' => ($pickupDetail && $pickupDetail->kondisi_fisik !== $cond['kondisi']) ? 'berubah' : 'sama',
+                    'kelengkapan_kembali' => $request->has('kelengkapan_kembali') ? json_decode($request->kelengkapan_kembali, true) : null,
+                    'foto_bukti' => $fotoPath, // Share same photo for now if per-item photo not requested
+                    'keterangan' => $request->deskripsi_kerusakan ?? null,
+                ]);
             }
 
-            // Log activity
-            ActivityLogService::logPengembalian($pengembalian);
+            $peminjaman->update([
+                'status' => 'selesai',
+                'tgl_kembali_aktual' => now(),
+            ]);
+
+            ActivityLogService::log(Auth::id(), 'Item returned', 'Peminjaman ID: ' . $peminjaman->id . ' - Kondisi: ' . ($request->unit_conditions[0]['kondisi'] ?? 'baik'));
         });
 
         return redirect()->route('pengembalian.index')
-            ->with('success', 'Return processed successfully');
+            ->with('success', 'Pengembalian berhasil diproses.');
     }
 
     /**
-     * Display the specified return
+     * Show detail of a return
      */
     public function show($id)
     {
         $pengembalian = Pengembalian::with([
             'peminjaman.user',
-            'peminjaman.sarpras.lokasi',
-            'peminjaman.lokasiAsal',
+            'peminjaman.sarpras',
             'petugas'
         ])->findOrFail($id);
 
@@ -177,42 +170,53 @@ class PengembalianController extends Controller
     }
 
     /**
-     * Scan QR code and get peminjaman details
+     * Show return checklist form
+     */
+    public function returnChecklist($code)
+    {
+        $peminjaman = Peminjaman::with(['user', 'sarpras', 'details', 'units.unit'])
+            ->where('kode_peminjaman', $code)
+            ->firstOrFail();
+
+        // Security check: only allow if scanned via QR (session set) or admin/petugas
+        if (!Auth::user()->hasRole(['admin', 'petugas']) && !session()->get('qr_verified_return_' . $peminjaman->kode_peminjaman)) {
+            return redirect()->route('dashboard')->with('error', 'Akses ditolak. Silakan scan QR code pengembalian.');
+        }
+
+        return Inertia::render('admin/pengembalian/form-checklist-pengembalian', [
+            'peminjaman' => $peminjaman
+        ]);
+    }
+
+    /**
+     * Handle QR scan (legacy/fallback if needed)
      */
     public function scanQR(Request $request)
     {
-        $request->validate([
-            'kode_peminjaman' => 'required|string',
-        ]);
+        $request->validate(['token' => 'required|string']);
 
-        $peminjaman = Peminjaman::with(['user', 'sarpras.lokasi', 'lokasiAsal'])
-            ->where('kode_peminjaman', $request->kode_peminjaman)
+        $qr = \App\Models\QrCode::where('token', $request->token)
+            ->where('qr_type', 'return')
+            ->where('is_active', true)
             ->first();
 
+        if (!$qr) {
+            return response()->json(['success' => false, 'message' => 'QR Code tidak valid atau sudah kadaluarsa.'], 404);
+        }
+
+        $peminjaman = Peminjaman::with(['user', 'sarpras', 'details', 'lokasiAsal'])->find($qr->reference_id);
+
         if (!$peminjaman) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Borrowing code not found',
-            ], 404);
+            return response()->json(['success' => false, 'message' => 'Data peminjaman tidak ditemukan.'], 404);
         }
 
-        if ($peminjaman->status !== Peminjaman::STATUS_DIPINJAM) {
-            return response()->json([
-                'success' => false,
-                'message' => 'This borrowing cannot be returned. Status: ' . $peminjaman->status,
-            ], 400);
-        }
-
-        if ($peminjaman->pengembalian) {
-            return response()->json([
-                'success' => false,
-                'message' => 'This borrowing has already been returned',
-            ], 400);
-        }
+        // Verified
+        // session()->put('qr_verified_return_' . $peminjaman->kode_peminjaman, true); // Not needed for this flow
 
         return response()->json([
             'success' => true,
             'peminjaman' => $peminjaman,
+            'kode_peminjaman' => $peminjaman->kode_peminjaman // Send back the code for frontend matching
         ]);
     }
 }

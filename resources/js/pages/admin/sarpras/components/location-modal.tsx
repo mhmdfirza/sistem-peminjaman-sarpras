@@ -10,9 +10,10 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useForm } from '@inertiajs/react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import InputError from '@/components/input-error';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useConfirmation } from '@/context/confirmation-context';
 
 interface Department {
     id: number;
@@ -37,14 +38,21 @@ interface LocationModalProps {
 
 export default function LocationModal({ isOpen, onClose, location, departments }: LocationModalProps) {
     const isEdit = !!location;
+    const { confirm } = useConfirmation();
 
-    const { data, setData, post, put, processing, errors, reset, clearErrors } = useForm({
+    const { data, setData, post, put, processing, errors, reset, clearErrors, transform } = useForm({
         nama_lokasi: '',
         departemen_id: '',
         jam_operasional_buka: '',
         jam_operasional_tutup: '',
         durasi_pinjam_max_hari: '',
     });
+
+    // Add confirmed flag to all requests
+    transform((data) => ({
+        ...data,
+        confirmed: true,
+    }));
 
     useEffect(() => {
         if (location) {
@@ -61,21 +69,33 @@ export default function LocationModal({ isOpen, onClose, location, departments }
         clearErrors();
     }, [location, isOpen]);
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+
+        const confirmed = await confirm({
+            title: isEdit ? 'Konfirmasi Perubahan' : 'Konfirmasi Penyimpanan',
+            description: `Apakah Anda yakin ingin ${isEdit ? 'mengubah' : 'menyimpan'} data lokasi ini?`,
+            confirmText: isEdit ? 'Ya, Simpan Perubahan' : 'Ya, Simpan Data',
+        });
+
+        if (!confirmed) return;
 
         const options = {
             preserveScroll: true,
+            preserveState: true,
             onSuccess: () => {
                 reset();
                 onClose();
             },
+            onError: (errors: any) => {
+                console.error('Location form error:', errors);
+            }
         };
 
         if (isEdit && location) {
-            put(`/locations/${location.id}`, options);
+            put(route('locations.update', location.id), options);
         } else {
-            post('/locations', options);
+            post(route('locations.store'), options);
         }
     };
 

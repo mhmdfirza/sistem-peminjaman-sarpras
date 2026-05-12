@@ -1,0 +1,42 @@
+
+   FAIL  Tests\Feature\ActivityLogMetadataTest
+  ⨯ activity log…  1.17s  
+  ⨯ activity log…  0.07s  
+  ──────────────────────  
+   FAILED  Tests\Featu…   
+  Expecting null not to be null .
+
+  at tests\Feature\ActivityLogMetadataTest.php:23
+     19▕         ->where('aksi', 'Login')
+     20▕         ->latest('timestamp')
+     21▕         ->first();
+     22▕ 
+  ➜  23▕     expect($log)->not->toBeNull();
+     24▕     expect($log->ip_address)->toBe('127.0.0.1'); // Laravel testing often defaults to localhost or 127.0.0.1 even if REMOTE_ADDR is set in headers, let's verify behavior.
+     25▕     // Actually, in feature tests, we can set the server variables.
+     26▕ });
+     27▕
+
+  1   tests\Feature\ActivityLogMetadataTest.php:23
+
+  ──────────────────────  
+   FAILED  Tests\Featu…   
+  Expecting null not to be null .
+
+  at tests\Feature\ActivityLogMetadataTest.php:49
+     45▕         ->where('aksi', 'Login')
+     46▕         ->latest('timestamp')
+     47▕         ->first();
+     48▕ 
+  ➜  49▕     expect($log)->not->toBeNull();
+     50▕     expect($log->ip_address)->toBe('10.20.30.40');
+     51▕     expect($log->user_agent)->toBe('SpecialAgent/007');
+     52▕ });
+     53▕
+
+  1   tests\Feature\ActivityLogMetadataTest.php:49
+
+
+  Tests:    2 failed (2 assertions)
+  Duration: 1.69s
+

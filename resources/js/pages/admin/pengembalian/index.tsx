@@ -27,7 +27,7 @@ import {
     SheetHeader,
     SheetTitle,
 } from "@/components/ui/sheet";
-import { Eye, Plus, Filter, Image as ImageIcon } from "lucide-react";
+import { Eye, Plus, Filter, Image as ImageIcon, CheckCircle2 } from "lucide-react";
 import { format } from "date-fns";
 
 interface User {
@@ -39,10 +39,27 @@ interface Sarpras {
     kode: string;
 }
 
+interface DetailPeminjaman {
+    id: number;
+    kondisi_fisik: string;
+    kelengkapan: any; // JSON/Array
+    catatan: string;
+}
+
+interface DetailPengembalian {
+    id: number;
+    detail_peminjaman_id: number;
+    kondisi_akhir: string;
+    kelengkapan_kembali: any; // JSON/Array
+    status_perubahan: string;
+    keterangan: string;
+}
+
 interface Peminjaman {
     kode_peminjaman: string;
     user: User;
     sarpras: Sarpras;
+    details?: DetailPeminjaman[];
 }
 
 interface Pengembalian {
@@ -50,10 +67,11 @@ interface Pengembalian {
     peminjaman: Peminjaman;
     tgl_pengembalian: string;
     kondisi_awal?: string;
-    kondisi_alat: string;
+    kondisi_saat_pengembalian: string;
     deskripsi_kerusakan?: string;
-    foto_url?: string;
+    foto_kondisi?: string;
     petugas?: User;
+    details?: DetailPengembalian[];
 }
 
 interface Props {
@@ -244,10 +262,10 @@ export default function PengembalianIndex({ pengembalian, filters }: Props) {
                                             )}
                                         </TableCell>
                                         <TableCell>
-                                            <StatusBadge status={item.kondisi_alat} type="kondisi" />
+                                            <StatusBadge status={item.kondisi_saat_pengembalian || "baik"} type="kondisi" />
                                         </TableCell>
                                         <TableCell>
-                                            {item.foto_url ? (
+                                            {item.foto_kondisi ? (
                                                 <ImageIcon className="h-4 w-4 text-muted-foreground" />
                                             ) : (
                                                 "-"
@@ -369,13 +387,92 @@ export default function PengembalianIndex({ pengembalian, filters }: Props) {
                                         </span>
                                         <div className="mt-2">
                                             <StatusBadge
-                                                status={selectedItem.kondisi_alat}
+                                                status={selectedItem.kondisi_saat_pengembalian || "baik"}
                                                 type="kondisi"
                                             />
                                         </div>
                                     </div>
                                 </div>
                             </div>
+
+                            {/* Checklist Comparison */}
+                            {selectedItem.details && selectedItem.details.length > 0 && (
+                                <div className="space-y-3">
+                                    <h3 className="font-semibold">Perbandingan Kelengkapan & Kondisi</h3>
+                                    <div className="border rounded-md overflow-hidden">
+                                        <Table>
+                                            <TableHeader>
+                                                <TableRow>
+                                                    <TableHead>Item / Kelengkapan</TableHead>
+                                                    <TableHead>Saat Pengambilan</TableHead>
+                                                    <TableHead>Saat Pengembalian</TableHead>
+                                                    <TableHead>Perubahan</TableHead>
+                                                </TableRow>
+                                            </TableHeader>
+                                            <TableBody>
+                                                {selectedItem.details.map((detail, idx) => {
+                                                    // Find original detail
+                                                    const original = selectedItem.peminjaman.details?.find(
+                                                        d => d.id === detail.detail_peminjaman_id
+                                                    ) || selectedItem.peminjaman.details?.[idx];
+
+                                                    return (
+                                                        <TableRow key={detail.id}>
+                                                            <TableCell>
+                                                                <div className="font-medium">Unit {idx + 1}</div>
+                                                                {/* Compare Checklist Items */}
+                                                                {detail.kelengkapan_kembali && (
+                                                                    <div className="mt-2 text-xs space-y-1">
+                                                                        {(detail.kelengkapan_kembali as any[]).map((k, kIdx) => {
+                                                                            // Try to find matching item in original
+                                                                            const origK = (original?.kelengkapan as any[])?.find(ok => ok.label === k.label);
+                                                                            const isDiff = origK && k.checked !== origK.checked;
+
+                                                                            return (
+                                                                                <div key={kIdx} className={`flex items-center gap-2 ${isDiff ? 'bg-yellow-50 p-1 rounded' : ''}`}>
+                                                                                    <div className={`w-3 h-3 border rounded-sm flex items-center justify-center ${k.checked ? 'bg-primary border-primary text-primary-foreground' : 'border-muted-foreground'}`}>
+                                                                                        {k.checked && <CheckCircle2 className="w-2 h-2" />}
+                                                                                    </div>
+                                                                                    <span className={isDiff ? 'font-medium text-yellow-700' : 'text-muted-foreground'}>
+                                                                                        {k.label}
+                                                                                    </span>
+                                                                                </div>
+                                                                            )
+                                                                        })}
+                                                                    </div>
+                                                                )}
+                                                            </TableCell>
+                                                            <TableCell>
+                                                                <StatusBadge status={original?.kondisi_fisik || 'baik'} type="kondisi" />
+                                                                {original?.catatan && (
+                                                                    <p className="text-xs text-muted-foreground mt-1">"{original.catatan}"</p>
+                                                                )}
+                                                            </TableCell>
+                                                            <TableCell>
+                                                                <StatusBadge status={detail.kondisi_akhir || "baik"} type="kondisi" />
+                                                                {detail.keterangan && (
+                                                                    <p className="text-xs text-muted-foreground mt-1">"{detail.keterangan}"</p>
+                                                                )}
+                                                            </TableCell>
+                                                            <TableCell>
+                                                                {detail.status_perubahan === 'berubah' ? (
+                                                                    <span className="text-xs font-medium text-red-600 px-2 py-1 bg-red-50 rounded-full border border-red-100">
+                                                                        Berubah
+                                                                    </span>
+                                                                ) : (
+                                                                    <span className="text-xs text-muted-foreground">
+                                                                        Sama
+                                                                    </span>
+                                                                )}
+                                                            </TableCell>
+                                                        </TableRow>
+                                                    );
+                                                })}
+                                            </TableBody>
+                                        </Table>
+                                    </div>
+                                </div>
+                            )}
 
                             {/* Deskripsi Kerusakan */}
                             {selectedItem.deskripsi_kerusakan && (
@@ -388,11 +485,11 @@ export default function PengembalianIndex({ pengembalian, filters }: Props) {
                             )}
 
                             {/* Foto */}
-                            {selectedItem.foto_url && (
+                            {selectedItem.foto_kondisi && (
                                 <div className="space-y-3">
                                     <h3 className="font-semibold">Foto Kondisi</h3>
                                     <img
-                                        src={`/storage/${selectedItem.foto_url}`}
+                                        src={`/storage/${selectedItem.foto_kondisi}`}
                                         alt="Foto kondisi"
                                         className="w-full rounded-lg border"
                                     />

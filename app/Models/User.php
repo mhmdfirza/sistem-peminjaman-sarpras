@@ -1,9 +1,11 @@
 <?php
 
+
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -11,7 +13,8 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 class User extends Authenticatable
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasFactory, Notifiable, TwoFactorAuthenticatable;
+    use HasFactory, Notifiable, TwoFactorAuthenticatable, SoftDeletes;
+    use \App\Traits\LogActivity;
 
     /**
      * Atribut yang bisa diisi
@@ -22,8 +25,10 @@ class User extends Authenticatable
         'name',
         'username',
         'email',
+        'kelas',
         'role',
         'status',
+        'lokasi_tugas_id',
         'last_login_at',
         'password',
     ];
@@ -64,9 +69,9 @@ class User extends Authenticatable
         return $this->hasMany(Pengaduan::class);
     }
 
-    public function catatanPengaduan()
+    public function komentarPengaduan()
     {
-        return $this->hasMany(CatatanPengaduan::class);
+        return $this->hasMany(PengaduanKomentar::class);
     }
 
     public function activityLogs()
@@ -77,5 +82,16 @@ class User extends Authenticatable
     public function lokasiTugas()
     {
         return $this->belongsTo(Lokasi::class, 'lokasi_tugas_id');
+    }
+
+    /**
+     * Check if user has specific role
+     */
+    public function hasRole($role)
+    {
+        if (is_array($role)) {
+            return in_array($this->role, $role);
+        }
+        return $this->role === $role;
     }
 }
