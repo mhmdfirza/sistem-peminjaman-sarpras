@@ -1,8 +1,0 @@
-
-   PASS  Tests\Feature\ActivityLogMetadataTest
-  ✓ activity log…  1.56s  
-  ✓ activity log…  0.08s  
-
-  Tests:    2 passed (7 assertions)
-  Duration: 2.31s
-
