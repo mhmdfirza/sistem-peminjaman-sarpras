@@ -78,12 +78,13 @@ export default function AdminDashboard() {
     const fetchStats = async () => {
         
         try {
-            const response = await axios.get('/api/admin/dashboard/statistik');
+            const response = await axios.get('/admin/api/dashboard/statistik');
             setStats(response.data);
             setError(null);
         } catch (err) {
             console.error('Failed to fetch dashboard stats', err);
-            setError('Gagal memuat data statistik.');
+            console.error('Error details:', err instanceof Error ? err.message : err);
+            setError('Gagal memuat data statistik. Silakan refresh halaman.');
         } finally {
             setLoading(false);
         }
@@ -282,11 +283,18 @@ export default function AdminDashboard() {
                                                         </p>
                                                     </div>
                                                     <div className="ml-auto font-medium">
-                                                        <span className={`px-2 py-1 rounded-full text-xs ${item.status === 'baru' ? 'bg-blue-100 text-blue-700' :
-                                                            item.status === 'diproses' ? 'bg-orange-100 text-orange-700' :
-                                                                'bg-green-100 text-green-700'
+                                                        <span className={`px-2 py-1 rounded-full text-xs ${
+                                                            item.status === 'open' || item.status === 'waiting' ? 'bg-blue-100 text-blue-700' :
+                                                            item.status === 'in_progress' ? 'bg-orange-100 text-orange-700' :
+                                                            item.status === 'resolved' || item.status === 'closed' ? 'bg-green-100 text-green-700' :
+                                                                'bg-gray-100 text-gray-700'
                                                             }`}>
-                                                            {item.status}
+                                                            {item.status === 'open' ? 'Baru' :
+                                                             item.status === 'waiting' ? 'Menunggu' :
+                                                             item.status === 'in_progress' ? 'Diproses' :
+                                                             item.status === 'resolved' ? 'Selesai' :
+                                                             item.status === 'closed' ? 'Tertutup' :
+                                                             item.status}
                                                         </span>
                                                     </div>
                                                 </div>

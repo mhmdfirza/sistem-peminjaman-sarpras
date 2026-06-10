@@ -15,94 +15,109 @@ class DashboardController extends Controller
 {
     public function getStats()
     {
-        // 1. Statistik Umum Barang (Physical Units)
-        $totalItems = SarprasUnit::count();
-        $totalAvailable = SarprasUnit::available()->count();
-        $totalOnLoan = SarprasUnit::onLoan()->count();
-        $totalDamaged = SarprasUnit::whereIn('kondisi', ['rusak_ringan', 'rusak_berat'])->count();
-        $totalActive = SarprasUnit::where('status', '!=', 'inactive')->count();
+        try {
+            // 1. Statistik Umum Barang (Physical Units)
+            $totalItems = SarprasUnit::count();
+            $totalAvailable = SarprasUnit::available()->count();
+            $totalOnLoan = SarprasUnit::onLoan()->count();
+            $totalDamaged = SarprasUnit::whereIn('kondisi', ['rusak_ringan', 'rusak_berat'])->count();
+            $totalActive = SarprasUnit::where('status', '!=', 'inactive')->count();
 
-        // 2. Statistik Berdasarkan Kategori
-        $categoryStats = \App\Models\Category::withCount('sarpras')->get()->map(function ($cat) {
-            return [
-                'name' => $cat->nama_kategori,
-                'count' => $cat->sarpras_count,
-            ];
-        });
-
-        // 3. Statistik Berdasarkan Kondisi
-        $conditionStats = SarprasUnit::select('kondisi', \Illuminate\Support\Facades\DB::raw('count(*) as total'))
-            ->groupBy('kondisi')
-            ->pluck('total', 'kondisi');
-
-        // 4. Statistik Peminjaman
-        $totalLoans = Peminjaman::count();
-        $loansByStatus = Peminjaman::select('status', \Illuminate\Support\Facades\DB::raw('count(*) as total'))
-            ->groupBy('status')
-            ->pluck('total', 'status');
-
-        $activeLoansToday = Peminjaman::where('status', Peminjaman::STATUS_ON_LOAN)->count();
-
-        // 5. Statistik Waktu (Monthly Trend - Last 12 Months)
-        // 5. Statistik Waktu (Monthly Trend - Last 12 Months)
-        $monthlyTrend = Peminjaman::select(
-            \Illuminate\Support\Facades\DB::raw('count(id) as count'),
-            \Illuminate\Support\Facades\DB::raw("DATE_FORMAT(created_at, '%Y-%m') as new_date")
-        )
-            ->groupBy('new_date')
-            ->orderBy('new_date', 'asc')
-            ->limit(12)
-            ->get();
-
-        // 6. Top 5 Borrowed Items
-        $topBorrowedItems = Sarpras::withCount('peminjaman')
-            ->orderBy('peminjaman_count', 'desc')
-            ->limit(5)
-            ->get()
-            ->map(function ($item) {
+            // 2. Statistik Berdasarkan Kategori
+            $categoryStats = \App\Models\Category::withCount('sarpras')->get()->map(function ($cat) {
                 return [
-                    'name' => $item->nama,
-                    'count' => $item->peminjaman_count
+                    'name' => $cat->nama_kategori,
+                    'count' => $cat->sarpras_count,
                 ];
-            });
+            })->filter(function ($cat) {
+                return $cat['count'] > 0;
+            })->values();
 
-        // 7. Recent Activities (Mock replacement with real data)
-        $recentComplaints = Pengaduan::with('user')
-            ->latest()
-            ->take(5)
-            ->get()
-            ->map(function ($complaint) {
-                return [
-                    'title' => $complaint->judul ?? 'Pengaduan', // Assuming 'judul' exists or similar
-                    'time' => $complaint->created_at->diffForHumans(),
-                    'user' => $complaint->user->name ?? 'Unknown',
-                    'status' => $complaint->status
-                ];
-            });
+            // 3. Statistik Berdasarkan Kondisi
+            $conditionStats = SarprasUnit::select('kondisi', \Illuminate\Support\Facades\DB::raw('count(*) as total'))
+                ->groupBy('kondisi')
+                ->pluck('total', 'kondisi');
 
-        return response()->json([
-            'general' => [
-                'total_items' => $totalItems,
-                'available' => $totalAvailable,
-                'on_loan' => $totalOnLoan,
-                'damaged' => $totalDamaged,
-                'active_percent' => $totalItems > 0 ? round(($totalActive / $totalItems) * 100) : 0,
-            ],
-            'by_category' => $categoryStats,
-            'by_condition' => [
-                'baik' => $conditionStats['baik'] ?? 0,
-                'rusak_ringan' => $conditionStats['rusak_ringan'] ?? 0,
-                'rusak_berat' => $conditionStats['rusak_berat'] ?? 0,
-            ],
-            'loans' => [
-                'total' => $totalLoans,
-                'active_now' => $activeLoansToday,
-                'by_status' => $loansByStatus,
-                'trend' => $monthlyTrend
-            ],
-            'top_items' => $topBorrowedItems,
-            'recent_complaints' => $recentComplaints
-        ]);
+            // 4. Statistik Peminjaman
+            $totalLoans = Peminjaman::count();
+            $loansByStatus = Peminjaman::select('status', \Illuminate\Support\Facades\DB::raw('count(*) as total'))
+                ->groupBy('status')
+                ->pluck('total', 'status');
+
+            $activeLoansToday = Peminjaman::where('status', Peminjaman::STATUS_ON_LOAN)->count();
+
+            // 5. Statistik Waktu (Monthly Trend - Last 12 Months)
+            $monthlyTrend = Peminjaman::select(
+                \Illuminate\Support\Facades\DB::raw('count(id) as count'),
+                \Illuminate\Support\Facades\DB::raw("DATE_FORMAT(created_at, '%Y-%m') as new_date")
+            )
+                ->groupBy('new_date')
+                ->orderBy('new_date', 'asc')
+                ->limit(12)
+                ->get()
+                ->map(function ($item) {
+                    return [
+                        'count' => $item->count,
+                        'new_date' => $item->new_date
+                    ];
+                });
+
+            // 6. Top 5 Borrowed Items
+            $topBorrowedItems = Sarpras::withCount('peminjaman')
+                ->orderBy('peminjaman_count', 'desc')
+                ->limit(5)
+                ->get()
+                ->map(function ($item) {
+                    return [
+                        'name' => $item->nama,
+                        'count' => $item->peminjaman_count
+                    ];
+                });
+
+            // 7. Recent Activities (Mock replacement with real data)
+            $recentComplaints = Pengaduan::with('user')
+                ->latest()
+                ->take(5)
+                ->get()
+                ->map(function ($complaint) {
+                    return [
+                        'title' => $complaint->judul ?? 'Pengaduan',
+                        'time' => $complaint->created_at->diffForHumans(),
+                        'user' => optional($complaint->user)->name ?? 'Unknown',
+                        'status' => $complaint->status
+                    ];
+                });
+
+            return response()->json([
+                'general' => [
+                    'total_items' => $totalItems,
+                    'available' => $totalAvailable,
+                    'on_loan' => $totalOnLoan,
+                    'damaged' => $totalDamaged,
+                    'active_percent' => $totalItems > 0 ? round(($totalActive / $totalItems) * 100) : 0,
+                ],
+                'by_category' => $categoryStats->toArray(),
+                'by_condition' => [
+                    'baik' => $conditionStats['baik'] ?? 0,
+                    'rusak_ringan' => $conditionStats['rusak_ringan'] ?? 0,
+                    'rusak_berat' => $conditionStats['rusak_berat'] ?? 0,
+                ],
+                'loans' => [
+                    'total' => $totalLoans,
+                    'active_now' => $activeLoansToday,
+                    'by_status' => $loansByStatus->toArray(),
+                    'trend' => $monthlyTrend->toArray()
+                ],
+                'top_items' => $topBorrowedItems->toArray(),
+                'recent_complaints' => $recentComplaints->toArray()
+            ], 200);
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('Dashboard Stats Error: ' . $e->getMessage());
+            return response()->json([
+                'error' => 'Gagal memuat statistik dashboard',
+                'message' => $e->getMessage()
+            ], 500);
+        }
     }
 
     public function index()

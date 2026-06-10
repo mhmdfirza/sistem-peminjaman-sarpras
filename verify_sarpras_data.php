@@ -6,6 +6,10 @@ $app = require_once __DIR__ . '/bootstrap/app.php';
 $kernel = $app->make(Illuminate\Contracts\Console\Kernel::class);
 $kernel->bootstrap();
 
+use Illuminate\Support\Facades\DB;
+use App\Models\Sarpras;
+use App\Models\Category;
+
 echo "===========================================\n";
 echo "    VERIFIKASI DATA DUMMY SARPRAS\n";
 echo "===========================================\n\n";
@@ -54,7 +58,7 @@ echo "\n";
 
 // RULE 4: Item kategori Ruangan harus asset
 echo "4. Cek item Ruangan harus keterangan = asset:\n";
-$ruanganCategory = \App\Models\Category::where('nama_kategori', 'Ruangan')->first();
+$ruanganCategory = Category::where('nama_kategori', 'Ruangan')->first();
 if ($ruanganCategory) {
     $count = DB::table('sarpras')
         ->where('category_id', $ruanganCategory->id)
@@ -71,7 +75,7 @@ echo "\n";
 
 // Sample data by kategori
 echo "5. Sample data by kategori (verifikasi nama sesuai kategori):\n";
-$samples = \App\Models\Sarpras::with('category')
+$samples = Sarpras::with('category')
     ->take(15)
     ->get(['id', 'nama', 'category_id', 'keterangan', 'kondisi_saat_ini', 'status', 'jumlah_stok']);
 

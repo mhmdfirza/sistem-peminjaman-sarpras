@@ -74,7 +74,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::resource('activity-log', \App\Http\Controllers\Admin\ActivityLogController::class)->only(['index', 'show']);
 
         // Dashboard API
-        Route::get('/api/admin/dashboard/statistik', [\App\Http\Controllers\DashboardController::class, 'getStats'])->name('api.admin.dashboard.stats');
+        Route::get('api/dashboard/statistik', [\App\Http\Controllers\DashboardController::class, 'getStats'])->name('api.admin.dashboard.stats');
 
         // Trash Management
         Route::get('trash', [\App\Http\Controllers\Admin\TrashController::class, 'index'])->name('trash.index');
