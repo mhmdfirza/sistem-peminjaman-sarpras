@@ -333,11 +333,11 @@ class LaporanController extends Controller
             ->whereIn('kondisi_saat_pengembalian', ['rusak_ringan', 'rusak_berat', 'hilang'])
             ->where('tgl_pengembalian', '>=', now()->subMonths(7))
             ->select(
-                DB::raw("DATE_FORMAT(tgl_pengembalian, '%b') as bulan"),
+                DB::raw("strftime('%m', tgl_pengembalian) as bulan"),
                 DB::raw('COUNT(*) as jumlah_rusak')
             )
-            ->groupBy(DB::raw("DATE_FORMAT(tgl_pengembalian, '%Y-%m')"), 'bulan')
-            ->orderBy(DB::raw("DATE_FORMAT(tgl_pengembalian, '%Y-%m')"))
+            ->groupBy(DB::raw("strftime('%Y-%m', tgl_pengembalian)"), 'bulan')
+            ->orderBy(DB::raw("strftime('%Y-%m', tgl_pengembalian)"))
             ->get();
 
         return Inertia::render('admin/asset-health/index', [

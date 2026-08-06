@@ -21,7 +21,7 @@ class DashboardController extends Controller
             $totalAvailable = SarprasUnit::available()->count();
             $totalOnLoan = SarprasUnit::onLoan()->count();
             $totalDamaged = SarprasUnit::whereIn('kondisi', ['rusak_ringan', 'rusak_berat'])->count();
-            $totalActive = SarprasUnit::where('status', '!=', 'inactive')->count();
+            $totalActive = SarprasUnit::where('status', '!=', 'inactive', 'and')->count();
 
             // 2. Statistik Berdasarkan Kategori
             $categoryStats = \App\Models\Category::withCount('sarpras')->get()->map(function ($cat) {
@@ -49,7 +49,7 @@ class DashboardController extends Controller
             // 5. Statistik Waktu (Monthly Trend - Last 12 Months)
             $monthlyTrend = Peminjaman::select(
                 \Illuminate\Support\Facades\DB::raw('count(id) as count'),
-                \Illuminate\Support\Facades\DB::raw("DATE_FORMAT(created_at, '%Y-%m') as new_date")
+                \Illuminate\Support\Facades\DB::raw("strftime('%Y-%m', created_at) as new_date")
             )
                 ->groupBy('new_date')
                 ->orderBy('new_date', 'asc')

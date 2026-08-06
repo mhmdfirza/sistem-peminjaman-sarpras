@@ -7,12 +7,16 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     /**
      * Run the migrations.
+     * SQLite-compatible: drop + re-add column instead of ->change() for type alteration.
      */
     public function up(): void
     {
         Schema::table('pengaduan', function (Blueprint $table) {
-            // Change progress column from integer to JSON
-            $table->json('progress')->nullable()->change();
+            $table->dropColumn('progress');
+        });
+
+        Schema::table('pengaduan', function (Blueprint $table) {
+            $table->json('progress')->nullable();
         });
     }
 
@@ -22,8 +26,11 @@ return new class extends Migration {
     public function down(): void
     {
         Schema::table('pengaduan', function (Blueprint $table) {
-            // Revert progress column back to integer
-            $table->integer('progress')->default(0)->change();
+            $table->dropColumn('progress');
+        });
+
+        Schema::table('pengaduan', function (Blueprint $table) {
+            $table->integer('progress')->default(0);
         });
     }
 };

@@ -173,7 +173,7 @@ class ExecDashboardController extends Controller
         $endWindow = now()->endOfMonth();
 
         $loanCounts = Peminjaman::selectRaw("
-                DATE_FORMAT(tgl_pinjam, '%Y-%m') as month_key,
+                strftime('%Y-%m', tgl_pinjam) as month_key,
                 SUM(jumlah) as total_loaned
             ")
             ->whereBetween('tgl_pinjam', [$startWindow, $endWindow])
@@ -307,7 +307,7 @@ class ExecDashboardController extends Controller
         $endWindow = now()->endOfMonth();
 
         $trendData = SarprasConditionHistory::selectRaw("
-                DATE_FORMAT(created_at, '%Y-%m') as month_key,
+                strftime('%Y-%m', created_at) as month_key,
                 COUNT(*) as count
             ")
             ->whereBetween('created_at', [$startWindow, $endWindow])
@@ -363,7 +363,7 @@ class ExecDashboardController extends Controller
             ->selectRaw("
                 COUNT(*) as total,
                 SUM(CASE WHEN pengembalian.tgl_pengembalian > peminjaman.tgl_kembali THEN 1 ELSE 0 END) as late_count,
-                 AVG(DATEDIFF(pengembalian.tgl_pengembalian, peminjaman.tgl_pinjam)) as avg_duration
+                 AVG(CAST(julianday(pengembalian.tgl_pengembalian) - julianday(peminjaman.tgl_pinjam) AS INTEGER)) as avg_duration
             ")
             ->first();
 
@@ -380,7 +380,7 @@ class ExecDashboardController extends Controller
 
         $trendQuery = Pengembalian::join('peminjaman', 'pengembalian.peminjaman_id', '=', 'peminjaman.id')
             ->selectRaw("
-                DATE_FORMAT(pengembalian.tgl_pengembalian, '%Y-%m') as month_key,
+                strftime('%Y-%m', pengembalian.tgl_pengembalian) as month_key,
                 COUNT(*) as total,
                 SUM(CASE WHEN pengembalian.tgl_pengembalian > peminjaman.tgl_kembali THEN 1 ELSE 0 END) as late
             ")
@@ -541,7 +541,7 @@ class ExecDashboardController extends Controller
 
         // Monthly condition change trend (current year)
         $monthlyCounts = (clone $baseQuery)
-            ->selectRaw("DATE_FORMAT(created_at, '%Y-%m') as month_key, COUNT(*) as count")
+            ->selectRaw("strftime('%Y-%m', created_at) as month_key, COUNT(*) as count")
             ->groupBy('month_key')
             ->pluck('count', 'month_key');
 

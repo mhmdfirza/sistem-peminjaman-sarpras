@@ -14,7 +14,7 @@ return new class extends Migration {
         \Illuminate\Support\Facades\DB::table('sarpras')->update(['frekuensi_maintenance' => null]);
 
         Schema::table('sarpras', function (Blueprint $table) {
-            $table->integer('frekuensi_maintenance')->nullable()->change()->comment('Maintenance frequency in days');
+            $table->integer('frekuensi_maintenance')->nullable()->change();
         });
     }
 
