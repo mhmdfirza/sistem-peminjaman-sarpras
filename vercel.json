@@ -7,7 +7,12 @@
     },
     "routes": [
         {
-            "handle": "filesystem"
+            "src": "/(build|storage|img)/(.*)",
+            "dest": "/$1/$2"
+        },
+        {
+            "src": "/(.*\\.(css|js|map|png|jpg|jpeg|gif|svg|ico|txt))$",
+            "dest": "/$1"
         },
         {
             "src": "/(.*)",
