@@ -7,8 +7,7 @@
     },
     "routes": [
         {
-            "src": "/img/(.*)",
-            "dest": "/public/img/"
+            "handle": "filesystem"
         },
         {
             "src": "/(.*)",

@@ -1,38 +1,18 @@
-# Laravel core folders to ignore on Vercel
-/app
-/bootstrap/cache/*
-!/bootstrap/cache/.gitignore
-/config
-/database
-/lang
-/routes
-/storage
-/tests
 /vendor
+/node_modules
+/tests
 
-# Configuration and environment files
+# Ignore large environment/dev files
 .env
 .env.*
 !.env.example
-/config.parsed.json
+.phpunit.result.cache
 
-# Node/Frontend build artifacts
-/node_modules
-/resources
-vite.config.js
-webpack.mix.js
-package.json
-package-lock.json
-yarn.lock
-bun.lockb
-
-# Version control and IDEs
+# Git
 .git
 .github
 .idea
 .vscode
-.phpunit.result.cache
-
-# Docker and local development
 docker-compose.yml
 Docker/
+
