@@ -25,17 +25,14 @@ export default defineConfig({
         tailwindcss(),
         !process.env.VERCEL && wayfinder({
             formVariants: true,
+            command: process.env.VERCEL ? 'echo "Skipping wayfinder on Vercel"' : undefined,
         }),
     ],
     esbuild: {
         jsx: 'automatic',
     },
     server: {
-        host: '0.0.0.0',
+        host: '127.0.0.1',
         port: 5173,
-        hmr: {
-            host: '192.168.1.14',
-            port: 5173,
-        },
     },
 });
