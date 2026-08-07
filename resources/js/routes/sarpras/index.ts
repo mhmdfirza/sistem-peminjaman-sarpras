@@ -421,7 +421,7 @@ edit.form = editForm
 * @see app/Http/Controllers/Admin/SarprasController.php:120
 * @route '/sarpras/{sarpras}'
 */
-export const update = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
+export const update = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
     url: update.url(args, options),
     method: 'put',
 })
@@ -436,7 +436,7 @@ update.definition = {
 * @see app/Http/Controllers/Admin/SarprasController.php:120
 * @route '/sarpras/{sarpras}'
 */
-update.url = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions) => {
+update.url = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
     if (typeof args === 'string' || typeof args === 'number') {
         args = { sarpras: args }
     }
@@ -469,7 +469,7 @@ update.url = (args: { sarpras: string | number | { id: string | number } } | [sa
 * @see app/Http/Controllers/Admin/SarprasController.php:120
 * @route '/sarpras/{sarpras}'
 */
-update.put = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
+update.put = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
     url: update.url(args, options),
     method: 'put',
 })
@@ -479,7 +479,7 @@ update.put = (args: { sarpras: string | number | { id: string | number } } | [sa
 * @see app/Http/Controllers/Admin/SarprasController.php:120
 * @route '/sarpras/{sarpras}'
 */
-update.patch = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
+update.patch = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
     url: update.url(args, options),
     method: 'patch',
 })
@@ -489,7 +489,7 @@ update.patch = (args: { sarpras: string | number | { id: string | number } } | [
 * @see app/Http/Controllers/Admin/SarprasController.php:120
 * @route '/sarpras/{sarpras}'
 */
-const updateForm = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+const updateForm = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: update.url(args, {
         [options?.mergeQuery ? 'mergeQuery' : 'query']: {
             _method: 'PUT',
@@ -504,7 +504,7 @@ const updateForm = (args: { sarpras: string | number | { id: string | number } }
 * @see app/Http/Controllers/Admin/SarprasController.php:120
 * @route '/sarpras/{sarpras}'
 */
-updateForm.put = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+updateForm.put = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: update.url(args, {
         [options?.mergeQuery ? 'mergeQuery' : 'query']: {
             _method: 'PUT',
@@ -519,7 +519,7 @@ updateForm.put = (args: { sarpras: string | number | { id: string | number } } |
 * @see app/Http/Controllers/Admin/SarprasController.php:120
 * @route '/sarpras/{sarpras}'
 */
-updateForm.patch = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+updateForm.patch = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: update.url(args, {
         [options?.mergeQuery ? 'mergeQuery' : 'query']: {
             _method: 'PATCH',
@@ -536,7 +536,7 @@ update.form = updateForm
 * @see app/Http/Controllers/Admin/SarprasController.php:160
 * @route '/sarpras/{sarpras}'
 */
-export const destroy = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
+export const destroy = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
     url: destroy.url(args, options),
     method: 'delete',
 })
@@ -551,7 +551,7 @@ destroy.definition = {
 * @see app/Http/Controllers/Admin/SarprasController.php:160
 * @route '/sarpras/{sarpras}'
 */
-destroy.url = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions) => {
+destroy.url = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
     if (typeof args === 'string' || typeof args === 'number') {
         args = { sarpras: args }
     }
@@ -584,7 +584,7 @@ destroy.url = (args: { sarpras: string | number | { id: string | number } } | [s
 * @see app/Http/Controllers/Admin/SarprasController.php:160
 * @route '/sarpras/{sarpras}'
 */
-destroy.delete = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
+destroy.delete = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
     url: destroy.url(args, options),
     method: 'delete',
 })
@@ -594,7 +594,7 @@ destroy.delete = (args: { sarpras: string | number | { id: string | number } } |
 * @see app/Http/Controllers/Admin/SarprasController.php:160
 * @route '/sarpras/{sarpras}'
 */
-const destroyForm = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+const destroyForm = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: destroy.url(args, {
         [options?.mergeQuery ? 'mergeQuery' : 'query']: {
             _method: 'DELETE',
@@ -609,7 +609,7 @@ const destroyForm = (args: { sarpras: string | number | { id: string | number } 
 * @see app/Http/Controllers/Admin/SarprasController.php:160
 * @route '/sarpras/{sarpras}'
 */
-destroyForm.delete = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+destroyForm.delete = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: destroy.url(args, {
         [options?.mergeQuery ? 'mergeQuery' : 'query']: {
             _method: 'DELETE',
