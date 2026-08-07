@@ -420,7 +420,7 @@ edit.form = editForm
 * @see app/Http/Controllers/Admin/SarprasController.php:120
 * @route '/sarpras/{sarpras}'
 */
-export const update = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
+export const update = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
     url: update.url(args, options),
     method: 'put',
 })
@@ -435,7 +435,7 @@ update.definition = {
 * @see app/Http/Controllers/Admin/SarprasController.php:120
 * @route '/sarpras/{sarpras}'
 */
-update.url = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions) => {
+update.url = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
     if (typeof args === 'string' || typeof args === 'number') {
         args = { sarpras: args }
     }
@@ -468,7 +468,7 @@ update.url = (args: { sarpras: string | number | { id: string | number } } | [sa
 * @see app/Http/Controllers/Admin/SarprasController.php:120
 * @route '/sarpras/{sarpras}'
 */
-update.put = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
+update.put = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
     url: update.url(args, options),
     method: 'put',
 })
@@ -478,7 +478,7 @@ update.put = (args: { sarpras: string | number | { id: string | number } } | [sa
 * @see app/Http/Controllers/Admin/SarprasController.php:120
 * @route '/sarpras/{sarpras}'
 */
-update.patch = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
+update.patch = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
     url: update.url(args, options),
     method: 'patch',
 })
@@ -488,7 +488,7 @@ update.patch = (args: { sarpras: string | number | { id: string | number } } | [
 * @see app/Http/Controllers/Admin/SarprasController.php:120
 * @route '/sarpras/{sarpras}'
 */
-const updateForm = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+const updateForm = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: update.url(args, {
         [options?.mergeQuery ? 'mergeQuery' : 'query']: {
             _method: 'PUT',
@@ -503,7 +503,7 @@ const updateForm = (args: { sarpras: string | number | { id: string | number } }
 * @see app/Http/Controllers/Admin/SarprasController.php:120
 * @route '/sarpras/{sarpras}'
 */
-updateForm.put = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+updateForm.put = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: update.url(args, {
         [options?.mergeQuery ? 'mergeQuery' : 'query']: {
             _method: 'PUT',
@@ -518,7 +518,7 @@ updateForm.put = (args: { sarpras: string | number | { id: string | number } } |
 * @see app/Http/Controllers/Admin/SarprasController.php:120
 * @route '/sarpras/{sarpras}'
 */
-updateForm.patch = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+updateForm.patch = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: update.url(args, {
         [options?.mergeQuery ? 'mergeQuery' : 'query']: {
             _method: 'PATCH',
@@ -535,7 +535,7 @@ update.form = updateForm
 * @see app/Http/Controllers/Admin/SarprasController.php:160
 * @route '/sarpras/{sarpras}'
 */
-export const destroy = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
+export const destroy = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
     url: destroy.url(args, options),
     method: 'delete',
 })
@@ -550,7 +550,7 @@ destroy.definition = {
 * @see app/Http/Controllers/Admin/SarprasController.php:160
 * @route '/sarpras/{sarpras}'
 */
-destroy.url = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions) => {
+destroy.url = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
     if (typeof args === 'string' || typeof args === 'number') {
         args = { sarpras: args }
     }
@@ -583,7 +583,7 @@ destroy.url = (args: { sarpras: string | number | { id: string | number } } | [s
 * @see app/Http/Controllers/Admin/SarprasController.php:160
 * @route '/sarpras/{sarpras}'
 */
-destroy.delete = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
+destroy.delete = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
     url: destroy.url(args, options),
     method: 'delete',
 })
@@ -593,7 +593,7 @@ destroy.delete = (args: { sarpras: string | number | { id: string | number } } |
 * @see app/Http/Controllers/Admin/SarprasController.php:160
 * @route '/sarpras/{sarpras}'
 */
-const destroyForm = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+const destroyForm = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: destroy.url(args, {
         [options?.mergeQuery ? 'mergeQuery' : 'query']: {
             _method: 'DELETE',
@@ -608,7 +608,7 @@ const destroyForm = (args: { sarpras: string | number | { id: string | number } 
 * @see app/Http/Controllers/Admin/SarprasController.php:160
 * @route '/sarpras/{sarpras}'
 */
-destroyForm.delete = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+destroyForm.delete = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: destroy.url(args, {
         [options?.mergeQuery ? 'mergeQuery' : 'query']: {
             _method: 'DELETE',
@@ -874,7 +874,7 @@ bulkUpdateLocation.form = bulkUpdateLocationForm
 * @see app/Http/Controllers/Admin/SarprasController.php:206
 * @route '/sarpras/{sarpras}/next-item-code'
 */
-export const getNextItemCode = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+export const getNextItemCode = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
     url: getNextItemCode.url(args, options),
     method: 'get',
 })
@@ -889,7 +889,7 @@ getNextItemCode.definition = {
 * @see app/Http/Controllers/Admin/SarprasController.php:206
 * @route '/sarpras/{sarpras}/next-item-code'
 */
-getNextItemCode.url = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions) => {
+getNextItemCode.url = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
     if (typeof args === 'string' || typeof args === 'number') {
         args = { sarpras: args }
     }
@@ -922,7 +922,7 @@ getNextItemCode.url = (args: { sarpras: string | number | { id: string | number 
 * @see app/Http/Controllers/Admin/SarprasController.php:206
 * @route '/sarpras/{sarpras}/next-item-code'
 */
-getNextItemCode.get = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+getNextItemCode.get = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
     url: getNextItemCode.url(args, options),
     method: 'get',
 })
@@ -932,7 +932,7 @@ getNextItemCode.get = (args: { sarpras: string | number | { id: string | number 
 * @see app/Http/Controllers/Admin/SarprasController.php:206
 * @route '/sarpras/{sarpras}/next-item-code'
 */
-getNextItemCode.head = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+getNextItemCode.head = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     url: getNextItemCode.url(args, options),
     method: 'head',
 })
@@ -942,7 +942,7 @@ getNextItemCode.head = (args: { sarpras: string | number | { id: string | number
 * @see app/Http/Controllers/Admin/SarprasController.php:206
 * @route '/sarpras/{sarpras}/next-item-code'
 */
-const getNextItemCodeForm = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+const getNextItemCodeForm = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
     action: getNextItemCode.url(args, options),
     method: 'get',
 })
@@ -952,7 +952,7 @@ const getNextItemCodeForm = (args: { sarpras: string | number | { id: string | n
 * @see app/Http/Controllers/Admin/SarprasController.php:206
 * @route '/sarpras/{sarpras}/next-item-code'
 */
-getNextItemCodeForm.get = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+getNextItemCodeForm.get = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
     action: getNextItemCode.url(args, options),
     method: 'get',
 })
@@ -962,7 +962,7 @@ getNextItemCodeForm.get = (args: { sarpras: string | number | { id: string | num
 * @see app/Http/Controllers/Admin/SarprasController.php:206
 * @route '/sarpras/{sarpras}/next-item-code'
 */
-getNextItemCodeForm.head = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+getNextItemCodeForm.head = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
     action: getNextItemCode.url(args, {
         [options?.mergeQuery ? 'mergeQuery' : 'query']: {
             _method: 'HEAD',
@@ -979,7 +979,7 @@ getNextItemCode.form = getNextItemCodeForm
 * @see app/Http/Controllers/Admin/SarprasController.php:173
 * @route '/sarpras/{sarpras}/items'
 */
-export const getItems = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+export const getItems = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
     url: getItems.url(args, options),
     method: 'get',
 })
@@ -994,7 +994,7 @@ getItems.definition = {
 * @see app/Http/Controllers/Admin/SarprasController.php:173
 * @route '/sarpras/{sarpras}/items'
 */
-getItems.url = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions) => {
+getItems.url = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
     if (typeof args === 'string' || typeof args === 'number') {
         args = { sarpras: args }
     }
@@ -1027,7 +1027,7 @@ getItems.url = (args: { sarpras: string | number | { id: string | number } } | [
 * @see app/Http/Controllers/Admin/SarprasController.php:173
 * @route '/sarpras/{sarpras}/items'
 */
-getItems.get = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+getItems.get = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
     url: getItems.url(args, options),
     method: 'get',
 })
@@ -1037,7 +1037,7 @@ getItems.get = (args: { sarpras: string | number | { id: string | number } } | [
 * @see app/Http/Controllers/Admin/SarprasController.php:173
 * @route '/sarpras/{sarpras}/items'
 */
-getItems.head = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+getItems.head = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     url: getItems.url(args, options),
     method: 'head',
 })
@@ -1047,7 +1047,7 @@ getItems.head = (args: { sarpras: string | number | { id: string | number } } | 
 * @see app/Http/Controllers/Admin/SarprasController.php:173
 * @route '/sarpras/{sarpras}/items'
 */
-const getItemsForm = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+const getItemsForm = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
     action: getItems.url(args, options),
     method: 'get',
 })
@@ -1057,7 +1057,7 @@ const getItemsForm = (args: { sarpras: string | number | { id: string | number }
 * @see app/Http/Controllers/Admin/SarprasController.php:173
 * @route '/sarpras/{sarpras}/items'
 */
-getItemsForm.get = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+getItemsForm.get = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
     action: getItems.url(args, options),
     method: 'get',
 })
@@ -1067,7 +1067,7 @@ getItemsForm.get = (args: { sarpras: string | number | { id: string | number } }
 * @see app/Http/Controllers/Admin/SarprasController.php:173
 * @route '/sarpras/{sarpras}/items'
 */
-getItemsForm.head = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+getItemsForm.head = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
     action: getItems.url(args, {
         [options?.mergeQuery ? 'mergeQuery' : 'query']: {
             _method: 'HEAD',
@@ -1196,7 +1196,7 @@ bulkUpdateItems.form = bulkUpdateItemsForm
 * @see app/Http/Controllers/Admin/SarprasController.php:186
 * @route '/sarpras/{sarpras}/items'
 */
-export const storeItem = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+export const storeItem = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     url: storeItem.url(args, options),
     method: 'post',
 })
@@ -1211,7 +1211,7 @@ storeItem.definition = {
 * @see app/Http/Controllers/Admin/SarprasController.php:186
 * @route '/sarpras/{sarpras}/items'
 */
-storeItem.url = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions) => {
+storeItem.url = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
     if (typeof args === 'string' || typeof args === 'number') {
         args = { sarpras: args }
     }
@@ -1244,7 +1244,7 @@ storeItem.url = (args: { sarpras: string | number | { id: string | number } } | 
 * @see app/Http/Controllers/Admin/SarprasController.php:186
 * @route '/sarpras/{sarpras}/items'
 */
-storeItem.post = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+storeItem.post = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     url: storeItem.url(args, options),
     method: 'post',
 })
@@ -1254,7 +1254,7 @@ storeItem.post = (args: { sarpras: string | number | { id: string | number } } |
 * @see app/Http/Controllers/Admin/SarprasController.php:186
 * @route '/sarpras/{sarpras}/items'
 */
-const storeItemForm = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+const storeItemForm = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: storeItem.url(args, options),
     method: 'post',
 })
@@ -1264,7 +1264,7 @@ const storeItemForm = (args: { sarpras: string | number | { id: string | number 
 * @see app/Http/Controllers/Admin/SarprasController.php:186
 * @route '/sarpras/{sarpras}/items'
 */
-storeItemForm.post = (args: { sarpras: string | number | { id: string | number } } | [sarpras: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+storeItemForm.post = (args: { sarpras: number | { id: number } } | [sarpras: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: storeItem.url(args, options),
     method: 'post',
 })

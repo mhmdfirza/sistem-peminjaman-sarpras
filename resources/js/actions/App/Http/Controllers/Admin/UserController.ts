@@ -141,7 +141,7 @@ importMethod.form = importMethodForm
 * @see app/Http/Controllers/Admin/UserController.php:278
 * @route '/admin/users/{user}/promote'
 */
-export const promote = (args: { user: string | number | { id: string | number } } | [user: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+export const promote = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     url: promote.url(args, options),
     method: 'post',
 })
@@ -156,7 +156,7 @@ promote.definition = {
 * @see app/Http/Controllers/Admin/UserController.php:278
 * @route '/admin/users/{user}/promote'
 */
-promote.url = (args: { user: string | number | { id: string | number } } | [user: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions) => {
+promote.url = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
     if (typeof args === 'string' || typeof args === 'number') {
         args = { user: args }
     }
@@ -189,7 +189,7 @@ promote.url = (args: { user: string | number | { id: string | number } } | [user
 * @see app/Http/Controllers/Admin/UserController.php:278
 * @route '/admin/users/{user}/promote'
 */
-promote.post = (args: { user: string | number | { id: string | number } } | [user: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+promote.post = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     url: promote.url(args, options),
     method: 'post',
 })
@@ -199,7 +199,7 @@ promote.post = (args: { user: string | number | { id: string | number } } | [use
 * @see app/Http/Controllers/Admin/UserController.php:278
 * @route '/admin/users/{user}/promote'
 */
-const promoteForm = (args: { user: string | number | { id: string | number } } | [user: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+const promoteForm = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: promote.url(args, options),
     method: 'post',
 })
@@ -209,7 +209,7 @@ const promoteForm = (args: { user: string | number | { id: string | number } } |
 * @see app/Http/Controllers/Admin/UserController.php:278
 * @route '/admin/users/{user}/promote'
 */
-promoteForm.post = (args: { user: string | number | { id: string | number } } | [user: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+promoteForm.post = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: promote.url(args, options),
     method: 'post',
 })
@@ -637,7 +637,7 @@ edit.form = editForm
 * @see app/Http/Controllers/Admin/UserController.php:125
 * @route '/admin/users/{user}'
 */
-export const update = (args: { user: string | number | { id: string | number } } | [user: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
+export const update = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
     url: update.url(args, options),
     method: 'put',
 })
@@ -652,7 +652,7 @@ update.definition = {
 * @see app/Http/Controllers/Admin/UserController.php:125
 * @route '/admin/users/{user}'
 */
-update.url = (args: { user: string | number | { id: string | number } } | [user: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions) => {
+update.url = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
     if (typeof args === 'string' || typeof args === 'number') {
         args = { user: args }
     }
@@ -685,7 +685,7 @@ update.url = (args: { user: string | number | { id: string | number } } | [user:
 * @see app/Http/Controllers/Admin/UserController.php:125
 * @route '/admin/users/{user}'
 */
-update.put = (args: { user: string | number | { id: string | number } } | [user: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
+update.put = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
     url: update.url(args, options),
     method: 'put',
 })
@@ -695,7 +695,7 @@ update.put = (args: { user: string | number | { id: string | number } } | [user:
 * @see app/Http/Controllers/Admin/UserController.php:125
 * @route '/admin/users/{user}'
 */
-update.patch = (args: { user: string | number | { id: string | number } } | [user: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
+update.patch = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
     url: update.url(args, options),
     method: 'patch',
 })
@@ -705,7 +705,7 @@ update.patch = (args: { user: string | number | { id: string | number } } | [use
 * @see app/Http/Controllers/Admin/UserController.php:125
 * @route '/admin/users/{user}'
 */
-const updateForm = (args: { user: string | number | { id: string | number } } | [user: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+const updateForm = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: update.url(args, {
         [options?.mergeQuery ? 'mergeQuery' : 'query']: {
             _method: 'PUT',
@@ -720,7 +720,7 @@ const updateForm = (args: { user: string | number | { id: string | number } } | 
 * @see app/Http/Controllers/Admin/UserController.php:125
 * @route '/admin/users/{user}'
 */
-updateForm.put = (args: { user: string | number | { id: string | number } } | [user: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+updateForm.put = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: update.url(args, {
         [options?.mergeQuery ? 'mergeQuery' : 'query']: {
             _method: 'PUT',
@@ -735,7 +735,7 @@ updateForm.put = (args: { user: string | number | { id: string | number } } | [u
 * @see app/Http/Controllers/Admin/UserController.php:125
 * @route '/admin/users/{user}'
 */
-updateForm.patch = (args: { user: string | number | { id: string | number } } | [user: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+updateForm.patch = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: update.url(args, {
         [options?.mergeQuery ? 'mergeQuery' : 'query']: {
             _method: 'PATCH',
@@ -752,7 +752,7 @@ update.form = updateForm
 * @see app/Http/Controllers/Admin/UserController.php:166
 * @route '/admin/users/{user}'
 */
-export const destroy = (args: { user: string | number | { id: string | number } } | [user: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
+export const destroy = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
     url: destroy.url(args, options),
     method: 'delete',
 })
@@ -767,7 +767,7 @@ destroy.definition = {
 * @see app/Http/Controllers/Admin/UserController.php:166
 * @route '/admin/users/{user}'
 */
-destroy.url = (args: { user: string | number | { id: string | number } } | [user: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions) => {
+destroy.url = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
     if (typeof args === 'string' || typeof args === 'number') {
         args = { user: args }
     }
@@ -800,7 +800,7 @@ destroy.url = (args: { user: string | number | { id: string | number } } | [user
 * @see app/Http/Controllers/Admin/UserController.php:166
 * @route '/admin/users/{user}'
 */
-destroy.delete = (args: { user: string | number | { id: string | number } } | [user: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
+destroy.delete = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
     url: destroy.url(args, options),
     method: 'delete',
 })
@@ -810,7 +810,7 @@ destroy.delete = (args: { user: string | number | { id: string | number } } | [u
 * @see app/Http/Controllers/Admin/UserController.php:166
 * @route '/admin/users/{user}'
 */
-const destroyForm = (args: { user: string | number | { id: string | number } } | [user: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+const destroyForm = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: destroy.url(args, {
         [options?.mergeQuery ? 'mergeQuery' : 'query']: {
             _method: 'DELETE',
@@ -825,7 +825,7 @@ const destroyForm = (args: { user: string | number | { id: string | number } } |
 * @see app/Http/Controllers/Admin/UserController.php:166
 * @route '/admin/users/{user}'
 */
-destroyForm.delete = (args: { user: string | number | { id: string | number } } | [user: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+destroyForm.delete = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: destroy.url(args, {
         [options?.mergeQuery ? 'mergeQuery' : 'query']: {
             _method: 'DELETE',
@@ -842,7 +842,7 @@ destroy.form = destroyForm
 * @see app/Http/Controllers/Admin/UserController.php:180
 * @route '/admin/users/{user}/reset-password'
 */
-export const resetPassword = (args: { user: string | number | { id: string | number } } | [user: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
+export const resetPassword = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
     url: resetPassword.url(args, options),
     method: 'put',
 })
@@ -857,7 +857,7 @@ resetPassword.definition = {
 * @see app/Http/Controllers/Admin/UserController.php:180
 * @route '/admin/users/{user}/reset-password'
 */
-resetPassword.url = (args: { user: string | number | { id: string | number } } | [user: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions) => {
+resetPassword.url = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
     if (typeof args === 'string' || typeof args === 'number') {
         args = { user: args }
     }
@@ -890,7 +890,7 @@ resetPassword.url = (args: { user: string | number | { id: string | number } } |
 * @see app/Http/Controllers/Admin/UserController.php:180
 * @route '/admin/users/{user}/reset-password'
 */
-resetPassword.put = (args: { user: string | number | { id: string | number } } | [user: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
+resetPassword.put = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
     url: resetPassword.url(args, options),
     method: 'put',
 })
@@ -900,7 +900,7 @@ resetPassword.put = (args: { user: string | number | { id: string | number } } |
 * @see app/Http/Controllers/Admin/UserController.php:180
 * @route '/admin/users/{user}/reset-password'
 */
-const resetPasswordForm = (args: { user: string | number | { id: string | number } } | [user: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+const resetPasswordForm = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: resetPassword.url(args, {
         [options?.mergeQuery ? 'mergeQuery' : 'query']: {
             _method: 'PUT',
@@ -915,7 +915,7 @@ const resetPasswordForm = (args: { user: string | number | { id: string | number
 * @see app/Http/Controllers/Admin/UserController.php:180
 * @route '/admin/users/{user}/reset-password'
 */
-resetPasswordForm.put = (args: { user: string | number | { id: string | number } } | [user: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+resetPasswordForm.put = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: resetPassword.url(args, {
         [options?.mergeQuery ? 'mergeQuery' : 'query']: {
             _method: 'PUT',

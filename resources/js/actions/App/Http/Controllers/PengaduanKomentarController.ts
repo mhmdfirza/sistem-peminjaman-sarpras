@@ -4,7 +4,7 @@ import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFo
 * @see app/Http/Controllers/PengaduanKomentarController.php:15
 * @route '/pengaduan/{pengaduan}/komentar'
 */
-export const store = (args: { pengaduan: string | number | { id: string | number } } | [pengaduan: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+export const store = (args: { pengaduan: number | { id: number } } | [pengaduan: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     url: store.url(args, options),
     method: 'post',
 })
@@ -19,7 +19,7 @@ store.definition = {
 * @see app/Http/Controllers/PengaduanKomentarController.php:15
 * @route '/pengaduan/{pengaduan}/komentar'
 */
-store.url = (args: { pengaduan: string | number | { id: string | number } } | [pengaduan: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions) => {
+store.url = (args: { pengaduan: number | { id: number } } | [pengaduan: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
     if (typeof args === 'string' || typeof args === 'number') {
         args = { pengaduan: args }
     }
@@ -52,7 +52,7 @@ store.url = (args: { pengaduan: string | number | { id: string | number } } | [p
 * @see app/Http/Controllers/PengaduanKomentarController.php:15
 * @route '/pengaduan/{pengaduan}/komentar'
 */
-store.post = (args: { pengaduan: string | number | { id: string | number } } | [pengaduan: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+store.post = (args: { pengaduan: number | { id: number } } | [pengaduan: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     url: store.url(args, options),
     method: 'post',
 })
@@ -62,7 +62,7 @@ store.post = (args: { pengaduan: string | number | { id: string | number } } | [
 * @see app/Http/Controllers/PengaduanKomentarController.php:15
 * @route '/pengaduan/{pengaduan}/komentar'
 */
-const storeForm = (args: { pengaduan: string | number | { id: string | number } } | [pengaduan: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+const storeForm = (args: { pengaduan: number | { id: number } } | [pengaduan: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: store.url(args, options),
     method: 'post',
 })
@@ -72,7 +72,7 @@ const storeForm = (args: { pengaduan: string | number | { id: string | number } 
 * @see app/Http/Controllers/PengaduanKomentarController.php:15
 * @route '/pengaduan/{pengaduan}/komentar'
 */
-storeForm.post = (args: { pengaduan: string | number | { id: string | number } } | [pengaduan: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+storeForm.post = (args: { pengaduan: number | { id: number } } | [pengaduan: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: store.url(args, options),
     method: 'post',
 })
