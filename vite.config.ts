@@ -19,6 +19,7 @@ export default defineConfig({
         tailwindcss(),
         wayfinder({
             formVariants: true,
+            command: process.env.VERCEL ? 'echo "Skipping wayfinder on Vercel"' : undefined,
         }),
     ],
     esbuild: {
