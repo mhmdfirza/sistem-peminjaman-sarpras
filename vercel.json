@@ -31,7 +31,10 @@
         "VIEW_COMPILED_PATH": "/tmp",
         "CACHE_DRIVER": "array",
         "LOG_CHANNEL": "stderr",
-        "SESSION_DRIVER": "cookie"
+        "SESSION_DRIVER": "cookie",
+        "DB_CONNECTION": "libsql",
+        "TURSO_DATABASE_URL": "@turso_database_url",
+        "TURSO_AUTH_TOKEN": "@turso_auth_token"
     },
     "outputDirectory": "public"
 }

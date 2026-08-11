@@ -18,7 +18,8 @@
         "laravel/wayfinder": "^0.1.9",
         "league/flysystem-aws-s3-v3": "3.0",
         "maatwebsite/excel": "^3.1",
-        "tightenco/ziggy": "^2.6"
+        "tightenco/ziggy": "^2.6",
+        "turso/libsql-laravel": "v0.2.0"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
@@ -104,6 +105,6 @@
             "php-http/discovery": true
         }
     },
-    "minimum-stability": "stable",
+    "minimum-stability": "dev",
     "prefer-stable": true
 }
