@@ -31,6 +31,13 @@ return [
 
     'connections' => [
 
+        'libsql' => [
+            'driver' => 'libsql',
+            'url' => env('TURSO_DATABASE_URL', 'file:' . database_path('database.sqlite')),
+            'password' => env('TURSO_AUTH_TOKEN', ''),
+            'prefix' => '',
+        ],
+
         'sqlite' => [
             'driver' => 'sqlite',
             'url' => env('DB_URL'),
